@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mailCP — Confidentialité</title>
+<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}
+@media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#000}a{color:#2997ff}}h1{font-size:28px;letter-spacing:-0.02em}h2{font-size:20px;margin-top:28px}</style></head>
+<body><h1>mailCP — Confidentialité</h1>
+<p>Mise à jour le 2 décembre 2026.</p>
+
+<h2>Je ne reçois rien</h2>
+<p>mailCP tourne sur votre propre serveur. mailCP n'envoie aucune statistique, n'affiche aucune publicité et n'utilise aucun traceur. Je n'ai ni compte ni serveur qui reçoive vos données : vos mails, agendas, contacts et jetons d'accès restent sur votre serveur, et je n'y ai pas accès.</p>
+
+<h2>Ce que mailCP lit, et pourquoi</h2>
+<p>Quand vous connectez un compte Google ou Microsoft, mailCP demande l'accès à la boîte mail, à l'agenda et aux contacts de ce compte (chez Google : <code>https://mail.google.com/</code>, <code>calendar</code>, <code>carddav</code>, et l'adresse du compte). Il s'en sert seulement pour répondre aux demandes de l'assistant IA que vous avez relié à mailCP : lister et lire des mails, préparer un brouillon, lire l'agenda, chercher un contact. mailCP ne lit rien en arrière-plan pour un autre usage. Il ne garde pas de copie de vos mails : il les lit chez Google ou Microsoft au moment de la demande.</p>
+<p>mailCP chiffre les jetons d'accès sur votre serveur et ne les affiche ni ne les écrit dans un journal. La sécurité de votre serveur (accès, sauvegardes, mises à jour) reste de votre responsabilité.</p>
+
+<h2>Ce qui quitte votre serveur</h2>
+<p>Seulement ce que votre assistant IA demande : le contenu lu part vers cet assistant, qui a ses propres règles. Hors l'assistant IA que vous avez choisi, les données de Google ou de Microsoft ne sont ni vendues, ni transmises à un tiers, ni utilisées pour de la publicité ou pour entraîner un modèle d'IA. Elles servent seulement aux fonctions décrites ci-dessus, et personne ne les lit, sauf avec votre accord, pour la sécurité ou si la loi l'exige.</p>
+<p>L'usage des données reçues des API Google respecte le <a href="https://developers.google.com/terms/api-services-user-data-policy">règlement sur les données utilisateur des services d'API Google</a> (<i lang="en">Google API Services User Data Policy</i>), y compris les exigences d'usage limité.</p>
+
+<h2>Durée et effacement</h2>
+<p>Les données restent tant que la boîte est reliée. Supprimer la boîte sur la page de mailCP efface ses jetons et ses réglages. Vous pouvez aussi retirer l'accès depuis votre compte <a href="https://myaccount.google.com/permissions">Google</a> ou <a href="https://account.live.com/consent/Manage">Microsoft</a>.</p>
+
+<h2>Vos droits</h2>
+<p>Pour une question, passez par la <a href="./">page d'assistance</a> (n'y publiez jamais le contenu d'un mail). Vous pouvez aussi saisir la CNIL (<a href="https://www.cnil.fr">cnil.fr</a>).</p>
+
+<hr>
+<h1 lang="en">mailCP — Privacy policy</h1>
+<div lang="en">
+<p>mailCP runs on your own server. mailCP sends no analytics, shows no ads and uses no tracking. I have no account or server that receives your data, and no access to it. Your mail, calendars, contacts and access tokens stay on your server.</p>
+<p>When you connect a Google or Microsoft account, mailCP asks for access to its mailbox, calendar and contacts (at Google: <code>https://mail.google.com/</code>, <code>calendar</code>, <code>carddav</code> and the account address), and uses it only to answer the requests of the AI assistant you connected to mailCP. It keeps no copy of your mail: it reads it from Google or Microsoft when asked. mailCP encrypts tokens on your server and never shows or logs them. Securing your server (access, backups, updates) remains your responsibility. What your assistant reads goes to that assistant, under its own rules. Apart from the AI assistant you chose, Google and Microsoft data is never sold, shared with third parties, or used for advertising or to train AI models. It is used only to provide the features described here; nobody reads it unless you consent, for security purposes, or as required by law.</p>
+<p>mailCP's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+<p>Delete the mailbox on the mailCP page to erase its tokens and settings, or revoke access in your <a href="https://myaccount.google.com/permissions">Google</a> or <a href="https://account.live.com/consent/Manage">Microsoft</a> account. Questions: <a href="./">support page</a>.</p>
+</div>
+</body></html>
