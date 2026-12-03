@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pensine — documentation</title>
+<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}
+@media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#000}a{color:#2997ff}}h1{font-size:28px;letter-spacing:-0.02em}h2{font-size:20px;margin-top:28px}h3{font-size:17px;margin-top:22px}code{font-size:15px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}li{margin:6px 0}</style></head>
+<body>
+<h1>Documentation Pensine</h1>
+<h2>1. Choisir où vont vos notes</h2>
+<p>Au premier lancement, l'app iPhone propose deux choix. Vous pourrez changer plus tard dans Réglages &gt; Mémoire.</p>
+<ul>
+<li><b>Serveur</b> : vos notes vont sur votre serveur. Vos assistants y ont accès.</li>
+<li><b>Dossier</b> : pas de serveur. Les notes sont écrites dans un dossier de l'app Fichiers (« Sur mon iPhone » ou iCloud Drive). Il y a un fichier Markdown par mois, nommé <code>&lt;nom&gt;-AAAA-MM.md</code>. Chaque note tient sur une ligne. Plus tard, l'app Mac peut envoyer ces notes vers un serveur (voir 5).</li>
+</ul>
+<h2>2. Installer un serveur</h2>
+<h3>Avec Home Assistant</h3>
+<ol>
+<li>Allez dans Paramètres &gt; Modules complémentaires &gt; Boutique, puis menu ⋮ &gt; Dépôts.</li>
+<li>Ajoutez le dépôt <code>https://github.com/WilliamFriconneau/pensine-core</code>.</li>
+<li>Installez le module <b>Pensine</b>, puis démarrez-le.</li>
+<li>Ouvrez Pensine dans la barre latérale. Cette page d'administration montre vos espaces et vos connexions. Elle crée aussi les codes et les clés de connexion.</li>
+<li>Pour joindre le serveur hors de chez vous, le module utilise Tailscale (un service de réseau privé). Suivez les étapes du journal du module.</li>
+</ol>
+<h3>Sur un ordinateur</h3>
+<p>L'app Mac pourra bientôt faire tourner son propre serveur, sans rien installer d'autre. En attendant, compilez le serveur depuis le même dépôt avec Rust (<code>cargo build --release</code>). Lancez-le avec <code>pensine serve</code>.</p>
+<h2>3. Connecter l'iPhone</h2>
+<p>Dans l'administration de Pensine, ouvrez la page « Connecter un assistant ou un appareil ». Générez un code d'appairage, puis :</p>
+<ul>
+<li><b>Avec le QR code</b> : dans l'app, ouvrez Réglages &gt; Mémoire, touchez « Scanner le QR code » et visez le code affiché.</li>
+<li><b>À la main</b> : touchez « Saisir un code » et entrez le code d'appairage. Vous pouvez aussi saisir l'adresse du serveur et une clé créée dans l'administration.</li>
+</ul>
+<p>Sans réseau, les notes attendent sur l'iPhone. Un indicateur en haut de l'écran montrera l'état : envoi en cours, à jour (heure du dernier envoi), en attente (nombre de notes), ou échec avec la raison et un bouton Réessayer.</p>
+<h2>4. Apple Santé</h2>
+<p>Dans Réglages &gt; Mémoire, activez « Envoyer les données Apple Santé ». Par défaut, l'app lira toutes les familles de données (activité, cœur, sommeil, respiration, corps…). Elle envoie chaque jour un résumé des journées terminées. Vous pouvez désactiver chaque famille.</p>
+<p>Le cycle et les symptômes sont à part. L'app envoie seulement leur nombre d'entrées, et seulement si vous l'activez. Pour les écrire dans un dossier, elle demande une confirmation de plus : le fichier est en clair et iCloud Drive peut le copier.</p>
+<h2>5. Le Mac</h2>
+<ul>
+<li>L'app Mac capture des notes rapides et peut enregistrer vos réunions et appels. L'enregistrement automatique est désactivé par défaut. L'audio est effacé quand la transcription est faite et vérifiée. Au plus tard, il est effacé après 30 jours.</li>
+<li>Elle peut relire un dossier (par exemple celui de l'iPhone dans iCloud Drive) et envoyer ses notes au serveur toutes les 5 minutes, tant que Pensine est ouvert. Il faut d'abord connecter le Mac à un serveur. Réglages &gt; « Relire un dossier de dépôt ». Les fichiers ne sont jamais modifiés. Une note déjà envoyée ne repart pas.</li>
+</ul>
+<h2>6. Brancher un assistant</h2>
+<p>Pensine parle MCP, un standard qui relie un assistant à des outils.</p>
+<ul>
+<li><b>Par le réseau</b> : l'adresse MCP est <code>https://&lt;votre serveur&gt;/mcp/&lt;alias&gt;</code>. L'alias est le nom de votre compte, choisi dans l'administration. L'assistant se connecte avec une clé, ou avec un code à usage unique (OAuth) s'il le permet. La page « Connecter un assistant ou un appareil » donne les étapes pour chaque assistant.</li>
+<li><b>En local (stdio)</b> : <code>pensine mcp</code> relaie MCP par l'entrée et la sortie standard. Il utilise le profil enregistré par <code>pensine login --url &lt;adresse&gt; --key-stdin</code> (la clé est lue sur l'entrée standard).</li>
+</ul>
+<p>Chaque clé n'ouvre que les espaces qu'on lui donne : lecture, écriture, ou dépôt seul (ajouter sans rien lire).</p>
+</body></html>
