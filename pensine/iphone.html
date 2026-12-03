@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pensine sur iPhone</title>
+<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}
+@media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#000}a{color:#2997ff}}
+pre{background:rgba(127,127,127,.15);padding:14px;border-radius:8px;overflow:auto}pre code{background:none;padding:0}h1{font-size:28px;letter-spacing:-0.02em}h2{font-size:20px;margin-top:28px}h3{font-size:17px;margin-top:22px}code{font-size:15px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}li{margin:6px 0}</style></head>
+<body>
+<h1 id="pensine-iphone">Pensine — iPhone</h1>
+<h2 id="installer">Installer</h2>
+<p>L'app est distribuée pour l'instant en TestFlight (bêta privée). Elle sera publiée sur l'App Store plus tard.</p>
+<ol>
+<li>Acceptez l'invitation TestFlight (le lien vient de l'administrateur).</li>
+<li>Ouvrez l'invitation dans l'app TestFlight, puis « Installer ».</li>
+<li>Lancez Pensine.</li>
+</ol>
+<h2 id="premier-lancement">Premier lancement</h2>
+<p>Pensine vous demande où vont vos notes :</p>
+<ul>
+<li><b>Serveur</b> : vos notes vont sur votre serveur (voir <a href="home-assistant.html">Home Assistant</a> ou <a href="mac.html">Mac</a>). Vos assistants y ont accès.</li>
+<li><b>Dossier</b> : pas de serveur. Les notes sont écrites dans un dossier de l'app Fichiers (« Sur mon iPhone » ou iCloud Drive), un fichier Markdown par mois (<code>&lt;nom&gt;-AAAA-MM.md</code>), une note par ligne.</li>
+</ul>
+<p>Vous pouvez changer de destination plus tard dans Réglages &gt; Mémoire.</p>
+<h2 id="appairage-avec-le-serveur">Appairage avec le serveur</h2>
+<p>Dans l'administration de Pensine, ouvrez la page « Connecter un assistant ou un appareil » et générez un code d'appairage, puis :</p>
+<ul>
+<li><b>Avec le QR code</b> : dans l'app, ouvrez Réglages &gt; Mémoire, touchez « Scanner le QR code » et visez le code affiché.</li>
+<li><b>À la main</b> : touchez « Saisir un code » et entrez le code d'appairage. Vous pouvez aussi saisir l'adresse du serveur et une clé créée dans l'administration.</li>
+</ul>
+<h2 id="état-de-la-synchronisation">État de la synchronisation</h2>
+<p>Un indicateur en haut de l'écran montre l'état : envoi en cours, à jour (heure du dernier envoi), en attente (nombre de notes), ou échec avec la raison et un bouton Réessayer.</p>
+<h2 id="apple-santé">Apple Santé</h2>
+<p>Dans Réglages &gt; Mémoire, activez « Envoyer les données Apple Santé ». Par défaut, l'app lit toutes les familles de données (activité, cœur, sommeil, respiration, corps…). Elle envoie chaque jour un résumé des journées terminées. Vous pouvez désactiquer chaque famille.</p>
+<p>Le cycle et les symptômes sont à part. L'app envoie seulement leur nombre d'entrées, et seulement si vous l'activez. Pour les écrire dans un dossier, elle demande une confirmation de plus : le fichier est en clair et iCloud Drive peut le copier.</p>
+<h2 id="cas-derreur">Cas d'erreur</h2>
+<ul>
+<li><b>Pas de réseau</b> : rien ne se perd. Les notes attendent sur l'iPhone et partent dès que la destination répond de nouveau. L'indicateur montre « en attente » et le nombre de notes.</li>
+<li><b>Échec d'appairage</b> : vérifiez que le code est saisi correctement et que le serveur est joignable (même réseau, ou Tailscale). Générez un nouveau code dans l'administration si besoin.</li>
+<li><b>Échec d'envoi</b> : l'indicateur montre la raison et un bouton Réessayer. Si le serveur reste injoignable, les notes restent sur l'iPhone.</li>
+<li><b>Apple Santé</b> : si aucun résumé ne part, vérifiez que l'app a l'accès à l'app Santé (Réglages &gt; Intimité et sécurité &gt; Santé &gt; Pensine) et que l'option est activée dans Réglages &gt; Mémoire.</li>
+</ul>
+<h2 id="un-prompt-prêt-à-copier">Un prompt prêt à copier</h2>
+<p>Après avoir installé votre serveur (voir <a href="home-assistant.html">Home Assistant</a> ou <a href="mac.html">Mac</a>), remplacez <code>&lt;adresse&gt;</code> et <code>&lt;clé&gt;</code> puis collez ceci à votre assistant — Claude Code, Cowork ou un autre :</p>
+<pre><code>Aide-moi à mettre en place la mémoire Pensine sur mon iPhone.
+1. Mon serveur : &lt;adresse&gt; ; clé : &lt;clé&gt; — garde la clé pour toi et ne la mets jamais dans une note.
+2. Guide-moi pas à pas : installer l&#x27;app depuis TestFlight, au premier lancement choisir « serveur », puis m&#x27;appairer (scanner le QR code ou saisir le code de la page « Connecter un assistant ou un appareil » de l&#x27;administration).
+3. Quand l&#x27;indicateur montre « à jour », teste avec une note : « le code du garage est 1234 » dans l&#x27;espace maison. Vérifie ensuite que la note est visible dans l&#x27;administration.
+4. Règles de travail : avant de répondre, si ma question touche un sujet que tu peux avoir en mémoire, lis mes notes ; quand un échange contient un fait, une décision ou une préférence durable, écris une note datée dans le bon espace ; corrige la note existante plutôt que d&#x27;en créer une double ; ne révèle jamais une note hors de notre échange.</code></pre>
+</body></html>

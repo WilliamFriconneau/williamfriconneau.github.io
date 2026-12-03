@@ -5,36 +5,60 @@
 @media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#000}a{color:#2997ff}}
 pre{background:rgba(127,127,127,.15);padding:14px;border-radius:8px;overflow:auto}pre code{background:none;padding:0}h1{font-size:28px;letter-spacing:-0.02em}h2{font-size:20px;margin-top:28px}h3{font-size:17px;margin-top:22px}code{font-size:15px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}li{margin:6px 0}</style></head>
 <body>
-<h1>Pensine</h1>
-<h2>Une mémoire pour vos assistants</h2>
-<p>Pensine garde ce que vous dites, écrivez ou déposez. Elle range le tout dans des espaces. Vos assistants (Claude, ChatGPT, Codex…) y retrouvent vos notes, vos fichiers et leur historique.</p>
-<h2>Ce que fait Pensine</h2>
+<h1 id="pensine">Pensine</h1>
+<h2 id="une-mémoire-pour-vos-assistants">Une mémoire pour vos assistants</h2>
+<p>Pensine garde ce que vous dites, écrivez ou déposez. Elle range le tout dans des espaces. Vos assistants (OpenBot, Claude, ChatGPT, Codex) y retrouvent vos notes, vos fichiers et leur historique.</p>
+<h2 id="le-contexte-personnel-chez-vous">Le contexte personnel, chez vous</h2>
+<p>Apple Intelligence promet un assistant qui connaît votre contexte personnel. Sur iPhone et iPad, cette fonction (Siri AI) n'est pas disponible dans l'Union européenne. Pensine la donne autrement : votre mémoire reste chez vous, et l'assistant de votre choix y accède par les droits que vous lui donnez.</p>
+<h2 id="ce-que-fait-pensine">Ce que fait Pensine</h2>
 <ul>
 <li><b>Capturer</b> : sur iPhone, une note dictée, écrite ou partagée depuis une autre app. Sur Mac, une note rapide, ou un appel enregistré puis transcrit (écrit en texte). L'enregistrement des appels est désactivé tant que vous ne l'activez pas.</li>
 <li><b>Ranger</b> : chaque note va dans un espace (santé, travail, maison…). Une note corrigée garde son historique.</li>
 <li><b>Retrouver</b> : vos assistants cherchent dans vos notes grâce à MCP, un standard qui relie un assistant à des outils. Vous réglez leurs droits espace par espace.</li>
 <li><b>Apple Santé</b>, si vous l'activez : l'iPhone envoie chaque jour un résumé de vos données Santé. C'est votre assistant qui en tire ce qui compte.</li>
 </ul>
-<h2>À quoi ça sert</h2>
+<h2 id="avec-quels-assistants">Avec quels assistants</h2>
+<p>Pensine parle MCP, un standard ouvert qui relie un assistant à des outils. Vous branchez l'assistant de votre choix :</p>
+<ul>
+<li><b>OpenBot</b> — votre assistant, qui tourne chez vous.</li>
+<li><b>Claude</b> — d'Anthropic.</li>
+<li><b>ChatGPT</b> — d'OpenAI.</li>
+<li><b>Codex</b> — d'OpenAI.</li>
+<li>… et les autres assistants compatibles MCP.</li>
+</ul>
+<p>Chaque assistant se connecte avec une clé, ou avec un code à usage unique (OAuth) s'il le permet. Chaque clé n'ouvre que les espaces que vous lui donnez : lecture, écriture, ou dépôt seul.</p>
+<h2 id="à-quoi-ça-sert">À quoi ça sert</h2>
 <ul>
 <li><b>Remplacer le dossier papier</b> : rendez-vous, factures, papiers administratifs, décisions, historique — tout est rangé, et vos assistants le retrouvent au lieu de fouiller la pile.</li>
 <li><b>Suivre les jours qui comptent</b> : santé, maison, travail… vos appareils envoient l'essentiel, votre assistant en tire ce qui change et ce qui mérite votre attention.</li>
 </ul>
-<h2>Où vont vos données</h2>
+<h2 id="scènes-du-quotidien">Scènes du quotidien</h2>
+<ul>
+<li><b>Une photo rangée, une réponse trouvée.</b> Vous photographiez une ordonnance, un ticket ou un tableau blanc. La photo part dans un espace de votre mémoire. Plus tard, vous demandez à votre assistant ce que le médecin a prescrit. Il retrouve la photo et vous répond.</li>
+<li><b>Une note dictée en marchant.</b> Vous dictez une idée ou une décision. La note part dans la mémoire. Sans réseau, elle attend sur l'appareil et part dès que la connexion revient.</li>
+<li><b>La semaine de santé en quelques phrases.</b> Si vous activez Apple Santé, l'iPhone envoie chaque jour un résumé de vos données. Vous demandez à votre assistant un bilan de la semaine. Il lit les résumés de l'espace santé et vous dit ce qui a changé.</li>
+</ul>
+<h2 id="votre-coffre-administratif">Votre coffre administratif</h2>
+<p>Factures, contrats, papiers : photographiez-les sur l'iPhone, ils vont dans un espace de votre mémoire. Sur votre serveur, ils remplacent le dossier papier ou administratif : vos assistants les retrouvent au lieu de fouiller la pile.</p>
+<p>À venir : sur Mac et Windows, un assistant analyse un dossier existant et sa structure, puis en recopie le contenu dans Pensine, rangé et retrouvable. Il ne déplace et ne modifie rien : vous gardez votre dossier et vos habitudes.</p>
+<h2 id="où-vont-vos-données">Où vont vos données</h2>
 <p>Vous choisissez au premier lancement :</p>
 <ul>
 <li><b>Un serveur Pensine</b> : le vôtre, à la maison (module Home Assistant) ou sur un ordinateur. Vos notes vont sur ce serveur, pas chez nous.</li>
 <li><b>Un dossier sur l'iPhone</b>, sans serveur : les notes sont écrites en texte (fichiers Markdown) dans un dossier de l'app Fichiers, sur l'iPhone ou dans iCloud Drive. Plus tard, l'app Mac pourra les relire et les envoyer vers un serveur.</li>
 </ul>
+<p>Vos notes ne sont jamais stockées chez nous. Le lien entre vos appareils sera chiffré de bout en bout : nous ne pourrons pas les lire.</p>
 <p>Sans réseau, rien ne se perd. Les notes attendent sur l'appareil et partent dès que la destination répond de nouveau.</p>
-<h2>Nos applications</h2>
+<h2 id="nos-applications">Nos applications</h2>
 <ul>
 <li><a href="index.html">Pensine</a> — la mémoire de vos assistants.</li>
 <li><a href="sedentarius.html">Sedentarius</a> — votre journée assise en un personnage, Apple Watch et iPhone.</li>
 </ul>
-<h2>Commencer</h2>
+<h2 id="commencer">Commencer</h2>
 <ul>
 <li><a href="doc.html">Documentation : installer un serveur, connecter l'iPhone et le Mac, brancher un assistant</a></li>
+<li><a href="securite.html">Sécurité : où vont vos notes, ce qui est chiffré, ce que nous ne lisons jamais</a></li>
+<li><a href="compare.html">Comparatif avec Obsidian, Mem0 et Supermemory</a></li>
 <li><a href="confidentialite.html">Confidentialité</a></li>
 </ul>
 </body></html>

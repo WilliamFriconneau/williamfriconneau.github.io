@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pensine — sécurité</title>
+<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}
+@media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#000}a{color:#2997ff}}
+pre{background:rgba(127,127,127,.15);padding:14px;border-radius:8px;overflow:auto}pre code{background:none;padding:0}h1{font-size:28px;letter-spacing:-0.02em}h2{font-size:20px;margin-top:28px}h3{font-size:17px;margin-top:22px}code{font-size:15px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}li{margin:6px 0}</style></head>
+<body>
+<h1 id="pensine-sécurité">Pensine — Sécurité</h1>
+<p>Mise à jour le 3 décembre 2026.</p>
+<h2 id="où-vont-vos-notes">Où vont vos notes</h2>
+<p><img src="schema-donnees.svg" alt="Où vont vos notes" style="max-width:100%;height:auto"></p>
+<p>Vous choisissez la destination au premier lancement, et vous pouvez la changer dans les réglages :</p>
+<ul>
+<li><b>Votre serveur Pensine</b> : celui que vous hébergez, par exemple dans Home Assistant.</li>
+<li><b>Un dossier</b> de l'app Fichiers, sur l'iPhone ou dans iCloud Drive.</li>
+</ul>
+<p>Vos assistants ne lisent vos notes que si vous les branchez à votre serveur, avec une clé qui n'ouvre que les espaces que vous leur donnez.</p>
+<h2 id="ce-qui-quitte-lappareil">Ce qui quitte l'appareil</h2>
+<ul>
+<li><b>Vos notes</b> (texte, photos, fichiers) — vers la destination que vous avez choisie.</li>
+<li><b>Le résumé quotidien Apple Santé</b> — si vous l'activez, famille par famille.</li>
+</ul>
+<p>Rien d'autre : pas de statistiques, pas de mesure d'audience, pas de télémétrie, pas de publicité.</p>
+<h2 id="ce-qui-est-chiffré-et-par-quoi">Ce qui est chiffré, et par quoi</h2>
+<ul>
+<li><b>Sur votre serveur</b> : les notes sont stockées en texte clair sur votre machine. Vous êtes propriétaire de la machine et des sauvegardes.</li>
+<li><b>En transit</b> : Tailscale (WireGuard) entre vos appareils et le serveur, ou un proxy TLS devant le serveur. Sans proxy TLS, le port du module (8791) porte les jetons en clair : gardez le serveur sur votre réseau local, ou placez un proxy devant.</li>
+<li><b>Les sauvegardes</b> : chiffrées avec la clé de sauvegarde de Home Assistant.</li>
+<li><b>Le lien entre vos appareils (à venir)</b> : chiffré de bout en bout. Quand la connexion directe échoue, le trafic passe par un relais : il ne peut pas être lu, et rien n'est stocké.</li>
+</ul>
+<h2 id="ce-que-nous-ne-lisons-jamais">Ce que nous ne lisons jamais</h2>
+<p>Pensine est fait à titre personnel. Il n'y a ni compte chez nous, ni serveur à nous, ni statistiques, ni publicité, ni traceur.</p>
+<p><b>Vos notes ne sont jamais stockées chez nous. Le lien entre vos appareils sera chiffré de bout en bout : nous ne pourrons pas les lire.</b></p>
+<p><img src="schema-lien.svg" alt="Le lien entre vos appareils" style="max-width:100%;height:auto"></p>
+<p>Bientôt, le service de lien entre appareils relayera le trafic quand la connexion directe échoue. Le trafic est chiffré de bout en bout : nous ne pouvons pas le lire, et rien n'est stocké.</p>
+<h2 id="ce-qui-nest-jamais-fait">Ce qui n'est jamais fait</h2>
+<ul>
+<li>Nous ne lisons jamais vos notes : elles sont sur votre serveur ou votre appareil, et nous n'y avons pas accès.</li>
+<li>Nous ne stockons jamais vos données : le service de lien, quand il sera livré, ne fait que relayer du trafic chiffré.</li>
+</ul>
+</body></html>

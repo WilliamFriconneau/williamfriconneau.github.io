@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pensine sur Home Assistant</title>
+<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}
+@media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#000}a{color:#2997ff}}
+pre{background:rgba(127,127,127,.15);padding:14px;border-radius:8px;overflow:auto}pre code{background:none;padding:0}h1{font-size:28px;letter-spacing:-0.02em}h2{font-size:20px;margin-top:28px}h3{font-size:17px;margin-top:22px}code{font-size:15px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}li{margin:6px 0}</style></head>
+<body>
+<h1 id="pensine-home-assistant">Pensine — Home Assistant</h1>
+<h2 id="installer-le-module">Installer le module</h2>
+<ol>
+<li>Allez dans Paramètres &gt; Modules complémentaires &gt; Boutique, puis menu ⋮ &gt; Dépôts.</li>
+<li>Ajoutez le dépôt <code>https://github.com/WilliamFriconneau/pensine-core</code>.</li>
+<li>Installez le module <b>Pensine</b>, puis démarrez-le.</li>
+<li>Ouvrez Pensine dans la barre latérale. Cette page d'administration montre vos espaces et vos connexions. Elle crée aussi les codes et les clés de connexion.</li>
+</ol>
+<h2 id="joindre-le-serveur-hors-de-chez-vous">Joindre le serveur hors de chez vous</h2>
+<p>Le module utilise Tailscale (un service de réseau privé) pour que vos appareils joignent le serveur hors de chez vous. Suivez les étapes du journal du module.</p>
+<p>À venir : un service de lien entre vos appareils, chiffré de bout en bout, qui remplacera Tailscale. Quand la connexion directe échoue, le trafic passe par un relais : chiffré de bout en bout, il ne peut pas être lu, et rien n'est stocké. Vos notes ne sont jamais stockées chez nous.</p>
+<h2 id="sécurité">Sécurité</h2>
+<ul>
+<li>Le port du module (8791) porte MCP et OAuth. Sans proxy TLS, les jetons voyagent en clair sur ce port : gardez le serveur sur votre réseau local, ou placez un proxy TLS devant (Tailscale Funnel utilise HTTPS sur le port 443).</li>
+<li><b>Sauvegardes</b> : le module fait des sauvegardes chiffrées avec la clé de sauvegarde de Home Assistant. Une sauvegarde « avant mise à jour » est faite avant chaque mise à jour.</li>
+</ul>
+<h2 id="ladministration">L'administration</h2>
+<p>La page d'administration (refondue en version 0.1.25) propose : accueil (santé du service, espaces et notes, connexions actives, anomalies récentes, dernière sauvegarde), espaces, tableaux de bord, « Connecter un assistant ou un appareil » (codes d'appairage, clés, droits par espace), connexions, anomalies, sauvegardes, état.</p>
+<h2 id="un-prompt-prêt-à-copier">Un prompt prêt à copier</h2>
+<p>Collez ceci à votre assistant — Claude Code, Cowork ou un autre :</p>
+<pre><code>Aide-moi à installer le serveur Pensine sur mon Home Assistant.
+1. Dans Paramètres &gt; Modules complémentaires &gt; Boutique, ajoute le dépôt https://github.com/WilliamFriconneau/pensine-core, installe le module « Pensine » et démarre-le.
+2. Ouvre la page Pensine dans la barre latérale, crée mon compte, et donne-moi le code d&#x27;appairage et une clé.
+3. Si je veux joindre le serveur hors de chez moi, suis les étapes Tailscale du journal du module.
+4. Vérifie : la page d&#x27;accueil de l&#x27;administration montre le service en bonne santé, et une note de test est visible dans un espace.</code></pre>
+</body></html>

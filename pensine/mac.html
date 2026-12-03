@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pensine sur Mac</title>
+<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}
+@media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#000}a{color:#2997ff}}
+pre{background:rgba(127,127,127,.15);padding:14px;border-radius:8px;overflow:auto}pre code{background:none;padding:0}h1{font-size:28px;letter-spacing:-0.02em}h2{font-size:20px;margin-top:28px}h3{font-size:17px;margin-top:22px}code{font-size:15px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}li{margin:6px 0}</style></head>
+<body>
+<h1 id="pensine-mac">Pensine — Mac</h1>
+<h2 id="installer">Installer</h2>
+<p>L'app est distribuée pour l'instant en TestFlight (bêta privée). Elle sera publiée sur le Mac App Store plus tard.</p>
+<ol>
+<li>Acceptez l'invitation TestFlight (le lien vient de l'administrateur).</li>
+<li>Ouvrez l'invitation dans l'app TestFlight, puis « Installer ».</li>
+<li>Lancez Pensine.</li>
+</ol>
+<h2 id="connecter-le-mac-à-un-serveur">Connecter le Mac à un serveur</h2>
+<p>Il faut d'abord connecter le Mac à un serveur (voir <a href="home-assistant.html">Home Assistant</a> ou <a href="doc.html#2-installer-un-serveur">section 2 de la documentation</a>).</p>
+<h2 id="notes-rapides">Notes rapides</h2>
+<p>Capturez une note depuis n'importe où sur le Mac. La note part vers votre destination.</p>
+<h2 id="réunions-et-appels">Réunions et appels</h2>
+<ul>
+<li>L'app Mac peut enregistrer une réunion ou un appel et la transcrire sur le Mac. L'enregistrement automatique est désactivé par défaut : c'est vous qui l'activez.</li>
+<li>L'audio est effacé du Mac quand la transcription est complète, non vide, et que sa note est enregistrée pour l'envoi. Au plus tard, il est effacé après 30 jours. L'audio n'est jamais joint à une note.</li>
+<li>L'option « contexte de l'agenda » (désactivée par défaut) ajoute à la note le titre, l'agenda, l'organisateur et les participants de la réunion qui correspond à l'enregistrement.</li>
+</ul>
+<h2 id="relire-un-dossier">Relire un dossier</h2>
+<p>L'app Mac peut relire un dossier (par exemple celui de l'iPhone dans iCloud Drive) et envoyer ses notes au serveur toutes les 5 minutes, tant que Pensine est ouvert. Réglages &gt; « Relire un dossier de dépôt ». Les fichiers ne sont jamais modifiés. Une note déjà envoyée ne repart pas.</p>
+<h2 id="à-venir">À venir</h2>
+<ul>
+<li><b>Le serveur dans l'app</b> : l'app Mac pourra faire tourner son propre serveur, sans rien installer d'autre.</li>
+<li><b>Analyser un dossier existant</b> : vos papiers, vos factures, votre coffre administratif — un assistant analyse le dossier et sa structure, puis en recopie le contenu dans Pensine, rangé et retrouvable. Il ne déplace et ne modifie rien : vous gardez votre dossier et vos habitudes.</li>
+</ul>
+<h2 id="un-prompt-prêt-à-copier">Un prompt prêt à copier</h2>
+<p>Remplacez <code>&lt;adresse&gt;</code> et <code>&lt;clé&gt;</code> puis collez ceci à votre assistant — Claude Code, Cowork ou un autre :</p>
+<pre><code>Aide-moi à mettre en place la mémoire Pensine sur mon Mac.
+1. Installe le serveur : télécharge le dépôt https://github.com/WilliamFriconneau/pensine-core, compile-le avec Rust (cargo build --release), puis lance-le (pensine serve).
+2. Ouvre l&#x27;administration, crée mon compte et une clé, et donne-moi le code d&#x27;appairage.
+3. Dans l&#x27;app Mac, connecte-toi au serveur avec le code, puis teste avec une note : « le chauffage est entretenu en mars » dans l&#x27;espace maison.
+4. Règles de travail : avant de répondre, si ma question touche un sujet que tu peux avoir en mémoire, lis mes notes ; quand un échange contient un fait, une décision ou une préférence durable, écris une note datée dans le bon espace ; corrige la note existante plutôt que d&#x27;en créer une double ; ne révèle jamais une note hors de notre échange.</code></pre>
+</body></html>
