@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pensine — confidentialité</title>
+<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}
+@media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#000}a{color:#2997ff}}
+pre{background:rgba(127,127,127,.15);padding:14px;border-radius:8px;overflow:auto}pre code{background:none;padding:0}h1{font-size:28px;letter-spacing:-0.02em}h2{font-size:20px;margin-top:28px}h3{font-size:17px;margin-top:22px}code{font-size:15px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}li{margin:6px 0}</style></head>
+<body>
+<h1>Pensine — Confidentialité</h1>
+<p>Mise à jour le 3 décembre 2026.</p>
+<h2>Je ne reçois rien de vos notes</h2>
+<p>Pensine est fait à titre personnel. Il n'y a ni compte chez moi, ni serveur à moi, ni statistiques, ni publicité, ni traceur. Vos notes restent sur votre appareil, sauf là où vous choisissez de les envoyer. Je ne peux pas les lire.</p>
+<h2>Ce que Pensine lit, si vous l'autorisez</h2>
+<p>Sur l'iPhone :</p>
+<ul>
+<li><b>Le micro</b>, pour dicter une note. La dictée est transcrite sur l'iPhone.</li>
+<li><b>L'appareil photo</b>, pour scanner le code de connexion à votre serveur, ou prendre une photo à joindre à une note.</li>
+<li><b>Le réseau local</b>, pour joindre votre serveur quand il est chez vous.</li>
+<li><b>Apple Santé</b>, si vous l'activez. Pensine lit vos données Santé famille par famille (activité, cœur, sommeil, respiration, corps…). Il envoie un résumé par jour. Il envoie aussi une note par séance de sport : activité, heures, durée, énergie, distance, fréquence cardiaque moyenne et maximale. Chaque famille peut être coupée dans les réglages.</li>
+<li><b>Le cycle et les symptômes</b> sont à part. Ils sont coupés tant que vous n'activez pas l'option qui leur est réservée. Une fois activée, Pensine n'envoie que le nombre d'entrées par jour. Pour les écrire dans un dossier, il demande une confirmation de plus.</li>
+<li><b>Dictée et suggestions</b> : l'iPhone n'utilise ni agenda, ni Rappels, ni position, ni Face ID. Si votre iPhone le permet, un réglage facultatif utilise l'intelligence d'Apple sur l'appareil pour proposer un résumé, des espaces et des mots-clés. Il est désactivé par défaut.</li>
+<li><b>Le trousseau iCloud</b>, seulement si vous activez l'option de synchronisation de la connexion. L'adresse et la clé de votre serveur passent alors par iCloud, d'un appareil à l'autre.</li>
+</ul>
+<p>Sur le Mac :</p>
+<ul>
+<li><b>Le micro et le son de l'ordinateur</b>, pour enregistrer une réunion ou un appel. L'enregistrement automatique est désactivé tant que vous ne l'activez pas. La transcription se fait sur le Mac.</li>
+<li><b>Vos agendas</b>, seulement si vous activez l'option « contexte de l'agenda » (désactivée par défaut). Pensine cherche alors la réunion qui correspond à l'enregistrement. Il ajoute à la note le titre, l'agenda, l'organisateur et les participants. Cette note part vers votre destination.</li>
+<li><b>Vos agendas et vos Rappels</b>, pour ajouter les rendez-vous ou rappels que vous acceptez.</li>
+<li><b>Le réseau local</b>, pour joindre votre serveur.</li>
+</ul>
+<h2>Où partent vos notes</h2>
+<p>Vous choisissez la destination au premier lancement, et vous pouvez la changer dans les réglages :</p>
+<ul>
+<li><b>Votre serveur Pensine</b> : celui que vous hébergez, par exemple dans Home Assistant. Le module Home Assistant peut utiliser Tailscale (un service de réseau privé) pour que vos appareils le joignent hors de chez vous.</li>
+<li><b>Un dossier</b> de l'app Fichiers, sur l'iPhone ou dans iCloud Drive. Les notes y sont écrites en texte clair. iCloud Drive les copie alors chez Apple, sous vos propres réglages iCloud. Seul le texte y va : les photos et les fichiers joints restent sur l'appareil.</li>
+</ul>
+<p>Les données Apple Santé ne vont que vers la destination que vous avez choisie, jamais ailleurs. Sans réseau, les notes attendent sur l'appareil et partent plus tard. Ce qui est déjà parti reste là où il est parti : effacez-le là-bas.</p>
+<p>Vos assistants (Claude, ChatGPT…) ne lisent vos notes que si vous les branchez à votre serveur, avec une clé qui n'ouvre que les espaces que vous leur donnez. Ce que vous leur confiez est alors soumis à leurs propres règles.</p>
+<h2>L'audio des appels</h2>
+<p>L'audio d'un appel est effacé du Mac quand la transcription est complète, non vide, et que sa note est enregistrée pour l'envoi (même si elle n'est pas encore partie). Sinon, il est effacé au bout de 30 jours. Le texte reste sur le Mac. L'audio n'est jamais joint à une note.</p>
+<h2>Durée et effacement</h2>
+<p>Vos données restent tant que vous les gardez. Supprimer l'app efface ce qu'elle garde sur l'appareil, y compris les notes en attente. Ce qui est sur votre serveur ou dans votre dossier s'efface là-bas.</p>
+<h2>Version d'essai (TestFlight)</h2>
+<p>Apple me transmet votre nom, votre e-mail, vos retours, les captures que vous envoyez et les rapports de plantage. Je m'en sers seulement pour corriger l'app, et je les efface à la fin de l'essai. N'envoyez pas de capture avec de vraies informations de santé.</p>
+<h2>Vos droits</h2>
+<p>Pour une question, ouvrez un ticket sur <a href="https://github.com/WilliamFriconneau/pensine-core/issues.">https://github.com/WilliamFriconneau/pensine-core/issues.</a> Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
+<p>Pensine ne pose pas de diagnostic et ne remplace pas un soignant. En cas d'urgence, appelez le 15 ou le 112. En cas de pensées suicidaires, le 3114.</p>
+<hr>
+<h1>Pensine — Privacy policy</h1>
+<p>Pensine collects no personal data. No account with me, no server of mine, no analytics, no ads, no tracking. Your notes stay on your device, except where you choose to send them: your own Pensine server, or a folder (on the device or in iCloud Drive, in plain text). The iPhone app uses the microphone (on-device dictation), the camera (connection code, photos), the local network (your server) and, if you turn it on, Apple Health: a daily summary per family and one note per workout, each family can be turned off; cycle and symptoms are off until you turn on a separate option, and then only the number of entries is sent. The iPhone app uses no calendar, reminders, location or Face ID. The Mac app can record meetings and calls (automatic recording is off until you turn it on), transcribes them on the Mac, and deletes the audio once the transcript is complete and its note is queued, at the latest after 30 days. Reading your calendar on the Mac is off until you turn it on. Only text goes to a folder. Deleting the app deletes what it keeps on the device. Pensine does not diagnose and does not replace a clinician. Questions: <a href="https://github.com/WilliamFriconneau/pensine-core/issues.">https://github.com/WilliamFriconneau/pensine-core/issues.</a></p>
+</body></html>

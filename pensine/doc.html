@@ -2,7 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pensine — documentation</title>
 <style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}
-@media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#000}a{color:#2997ff}}h1{font-size:28px;letter-spacing:-0.02em}h2{font-size:20px;margin-top:28px}h3{font-size:17px;margin-top:22px}code{font-size:15px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}li{margin:6px 0}</style></head>
+@media (prefers-color-scheme:dark){body{color:#f5f5f7;background:#000}a{color:#2997ff}}
+pre{background:rgba(127,127,127,.15);padding:14px;border-radius:8px;overflow:auto}pre code{background:none;padding:0}h1{font-size:28px;letter-spacing:-0.02em}h2{font-size:20px;margin-top:28px}h3{font-size:17px;margin-top:22px}code{font-size:15px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}li{margin:6px 0}</style></head>
 <body>
 <h1>Documentation Pensine</h1>
 <h2>1. Choisir où vont vos notes</h2>
@@ -36,6 +37,7 @@
 <ul>
 <li>L'app Mac capture des notes rapides et peut enregistrer vos réunions et appels. L'enregistrement automatique est désactivé par défaut. L'audio est effacé quand la transcription est faite et vérifiée. Au plus tard, il est effacé après 30 jours.</li>
 <li>Elle peut relire un dossier (par exemple celui de l'iPhone dans iCloud Drive) et envoyer ses notes au serveur toutes les 5 minutes, tant que Pensine est ouvert. Il faut d'abord connecter le Mac à un serveur. Réglages &gt; « Relire un dossier de dépôt ». Les fichiers ne sont jamais modifiés. Une note déjà envoyée ne repart pas.</li>
+<li><b>À venir</b> : analyser un dossier existant — vos papiers, vos factures, votre coffre administratif — et en faire une copie rangée dans Pensine, sans rien déplacer ni modifier chez vous. Vous gardez vos habitudes de dossier, et vos assistants fouillent la copie.</li>
 </ul>
 <h2>6. Brancher un assistant</h2>
 <p>Pensine parle MCP, un standard qui relie un assistant à des outils.</p>
@@ -44,4 +46,10 @@
 <li><b>En local (stdio)</b> : <code>pensine mcp</code> relaie MCP par l'entrée et la sortie standard. Il utilise le profil enregistré par <code>pensine login --url &lt;adresse&gt; --key-stdin</code> (la clé est lue sur l'entrée standard).</li>
 </ul>
 <p>Chaque clé n'ouvre que les espaces qu'on lui donne : lecture, écriture, ou dépôt seul (ajouter sans rien lire).</p>
+<h3>Un prompt prêt à copier</h3>
+<p>Après avoir créé votre serveur et votre clé (section 2), remplacez <code>&lt;adresse&gt;</code> et <code>&lt;clé&gt;</code> puis collez ceci à votre assistant — Claude Code, Cowork ou un autre :</p>
+<pre><code>Connecte-toi à ma mémoire Pensine.
+1. Serveur : &lt;adresse&gt; ; clé : &lt;clé&gt; — garde la clé pour toi et ne la mets jamais dans une note.
+2. Prépare l&#x27;accès : connecte-toi au serveur (pensine login --url &lt;adresse&gt; --key-stdin, la clé est lue sur l&#x27;entrée standard), puis enregistre le relais MCP pour que je puisse m&#x27;en servir comme outil (pensine mcp en stdio ; pour Claude Code : claude mcp add pensine -- pensine mcp).
+3. Règles de travail : avant de répondre, si ma question touche un sujet que tu peux avoir en mémoire, lis mes notes ; quand un échange contient un fait, une décision ou une préférence durable, écris une note datée dans le bon espace ; corrige la note existante plutôt que d&#x27;en créer une double ; ne révèle jamais une note hors de notre échange.</code></pre>
 </body></html>
