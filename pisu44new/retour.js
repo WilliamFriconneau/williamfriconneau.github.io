@@ -1,6 +1,6 @@
 (() => {
   history.scrollRestoration = "manual";
-  const code = hash => /^#\/p\/([A-Z0-9]+)(?:\/|$)/.exec(hash)?.[1];
+  const code = hash => /^#\/p\/([A-Z0-9-]+)(?:\/|$)/.exec(hash)?.[1];
   let enAttente = null;
   let restoration = 0;
 

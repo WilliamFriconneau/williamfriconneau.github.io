@@ -1,10 +1,20 @@
 {
- "version": "f73a1e9632c4228a",
+ "version": "9e88d90f99086321",
  "files": [
   {
    "path": "actuelle.html",
-   "sha256": "6f60eca7ed4d0614cfece39d5b648a2ed9121b1f65e027d7bb487dfb8ddb1edd",
-   "size": 1779
+   "sha256": "76dd27c44fc1f24cd1374faea7a7fec40b3d335214061b48a286b958a3825d63",
+   "size": 1853
+  },
+  {
+   "path": "admin.css",
+   "sha256": "d7004706cca9cf97a5e6fe8fe98913282e6b74aba5fcddacb0e79756c0173e02",
+   "size": 12628
+  },
+  {
+   "path": "admin.js",
+   "sha256": "2b723929a08b2f6df0fec142f16a827a637cc38137e28e1a5778eeaaf47bab92",
+   "size": 102219
   },
   {
    "path": "app.webmanifest",
@@ -248,8 +258,8 @@
   },
   {
    "path": "poche.js",
-   "sha256": "74ec1fb2b401010cb1880371aec25a905c2accedc4eb0a69b9ff03de8dec9e65",
-   "size": 134868
+   "sha256": "eff45f1236c0a9d1f26a453aa0b53dec0abc269e9311f1761f1e07601d79b8f4",
+   "size": 139789
   },
   {
    "path": "preparations/G-ceinture.gif",
@@ -423,8 +433,8 @@
   },
   {
    "path": "retour.js",
-   "sha256": "5f2b38b8bf21d74f0748418788fbf5ad23e246e1d80efdbbc9fbd7495749ad9b",
-   "size": 1911
+   "sha256": "2778433969f8e581294d17bd726c1e8c18b4decf5c135af5912159e0784e509f",
+   "size": 1912
   },
   {
    "path": "style.css",

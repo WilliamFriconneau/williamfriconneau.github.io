@@ -1,0 +1,631 @@
+/* Mode admin local PISU 44 (éditions enrichie et actuelle uniquement).
+   Cibles tactiles >= 44 px, thèmes clair et sombre, zéro débordement horizontal en 390 px. */
+
+/* Nœud widget / info-bulle dans le logigramme */
+.lg-n.k-widget {
+  background: var(--inf-bg);
+  border: 2px solid #00796b;
+  border-left: 8px solid #00796b;
+  color: var(--ink);
+}
+:root[data-theme="dark"] .lg-n.k-widget {
+  border-color: #4db6ac;
+  border-left-color: #4db6ac;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lg-n.k-widget {
+    border-color: #4db6ac;
+    border-left-color: #4db6ac;
+  }
+}
+
+/* Marquage « modifié, non validé SDIS » dans les listes, la recherche et l'en-tête */
+.non-valide-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.3;
+  background: var(--dan-bg);
+  color: #b71c1c;
+  border: 1.5px solid var(--dan-line);
+  vertical-align: middle;
+}
+:root[data-theme="dark"] .non-valide-tag {
+  color: #ff8a80;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .non-valide-tag {
+    color: #ff8a80;
+  }
+}
+.ligne.proto.est-local {
+  border-style: dashed;
+}
+
+.non-valide-bandeau {
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--dan-line);
+  background: var(--dan-bg);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.non-valide-bandeau strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--red);
+  margin-bottom: 2px;
+}
+.non-valide-bandeau p {
+  margin: 0;
+}
+.non-valide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.non-valide-actions .b {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  font-size: 13.5px;
+}
+
+.posologie.posologie-desactivee {
+  border-color: var(--dan-line);
+  background: var(--dan-bg);
+  color: var(--ink);
+}
+
+/* Barre d'accès rapide quand le mode admin est déverrouillé */
+.adm-barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+  background: var(--warn-bg);
+  border-bottom: 2px solid var(--warn-line);
+  color: var(--warn-ink);
+  font-size: 13.5px;
+}
+.adm-barre-etat {
+  font-weight: 900;
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.adm-barre .b {
+  min-height: 44px;
+  padding: 6px 11px;
+  font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  background: var(--panel);
+  color: var(--ink);
+}
+.adm-barre .b.adm-btn-prim {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+/* Panneaux et formulaires d'administration */
+.adm-wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 6px 0 32px;
+}
+main#app:has(.adm-wrap) {
+  max-width: 1080px;
+}
+.adm-carte {
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  margin: 0 0 14px;
+}
+.adm-carte h2 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+.adm-carte h3 {
+  font-size: 15px;
+  margin: 12px 0 6px;
+}
+.adm-avert {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border-left: 4px solid var(--warn-line);
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 13.5px;
+  line-height: 1.4;
+  margin: 0 0 12px;
+}
+.adm-msg {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 8px 0;
+}
+.adm-msg.err {
+  background: var(--dan-bg);
+  border: 1.5px solid var(--dan-line);
+  color: var(--red);
+}
+.adm-msg.ok {
+  background: var(--suc-bg);
+  border: 1.5px solid var(--suc-line);
+  color: var(--ok);
+}
+
+.adm-grille-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.adm-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 10px;
+  min-width: 0;
+}
+.adm-champ label {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.adm-champ input[type="text"],
+.adm-champ input[type="password"],
+.adm-champ input[type="number"],
+.adm-champ select,
+.adm-champ textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.adm-champ textarea {
+  min-height: 88px;
+  resize: vertical;
+  line-height: 1.35;
+}
+.adm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.adm-actions .b,
+.adm-actions a.b {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  padding: 8px 14px;
+  font-size: 14.5px;
+}
+.b.adm-prim {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.b.adm-dan {
+  background: var(--dan-bg);
+  border-color: var(--dan-line);
+  color: var(--red);
+}
+
+/* Choix du mode de création (vide, modèle, copie) */
+.adm-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.adm-mode-btn {
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adm-mode-btn strong {
+  display: block;
+  font-size: 15px;
+}
+.adm-mode-btn small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+.adm-mode-btn[aria-pressed="true"] {
+  border-color: var(--red);
+  background: var(--panel);
+  box-shadow: 0 0 0 2px var(--red) inset;
+}
+
+/* Onglets d'édition Fiche / Logigramme / Protocole */
+.adm-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.adm-tabs::-webkit-scrollbar {
+  display: none;
+}
+.adm-tab {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  font-size: 14.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.adm-tab[aria-selected="true"] {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+/* Éditeur riche structuré pour Fiche et Protocole */
+.adm-outils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  background: var(--soft);
+  border: 1.5px solid var(--line);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+}
+.adm-outil {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.adm-rich {
+  min-height: 260px;
+  padding: 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 0 0 12px 12px;
+  background: var(--panel);
+  color: var(--ink);
+  outline: none;
+  overflow-x: auto;
+}
+.adm-rich:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px rgba(168, 25, 26, 0.2);
+}
+.adm-rich img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.adm-rich table {
+  width: 100%;
+  border-collapse: collapse;
+  display: table;
+}
+.adm-rich th,
+.adm-rich td {
+  min-width: 56px;
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+}
+
+/* Éditeur de logigramme : palette + canevas interactif + inspecteur */
+.adm-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.adm-pal-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.adm-pal-btn.actif {
+  background: #1f5f99;
+  border-color: #1f5f99;
+  color: #fff;
+}
+
+.adm-logi-grille {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 980px) {
+  .adm-logi-grille {
+    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.95fr);
+    align-items: start;
+  }
+}
+
+.adm-canvas-sc {
+  position: relative;
+  width: 100%;
+  max-height: 540px;
+  overflow: auto;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  -webkit-overflow-scrolling: touch;
+}
+.adm-canvas {
+  position: relative;
+  min-width: 560px;
+  min-height: 420px;
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.adm-edges-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.adm-edge-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.5;
+}
+.adm-edge-line.oui {
+  stroke: #2e7d32;
+}
+.adm-edge-line.non {
+  stroke: #b71c1c;
+}
+.adm-edge-lab {
+  font: 800 12px system-ui, -apple-system, sans-serif;
+  fill: var(--ink);
+}
+.adm-node {
+  position: absolute;
+  width: 220px;
+  min-height: 58px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.25;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+.adm-node:active {
+  cursor: grabbing;
+}
+.adm-node.k-titre {
+  background: #b71c1c;
+  border-color: #7f0000;
+  color: #fff;
+  font-weight: 800;
+}
+.adm-node.k-action {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+  color: var(--warn-ink);
+}
+.adm-node.k-medicament {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+  border-left: 7px solid #2e7d32;
+  color: var(--warn-ink);
+}
+.adm-node.k-question {
+  border: 2.5px solid #5b3c88;
+  border-radius: 22px;
+  font-weight: 700;
+}
+.adm-node.k-widget {
+  background: var(--inf-bg);
+  border: 2px solid #00796b;
+  border-left: 7px solid #00796b;
+}
+.adm-node.k-appel {
+  background: var(--inf-bg);
+  border-color: var(--inf-line);
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 900;
+}
+.adm-node.k-fin,
+.adm-node.k-orientation,
+.adm-node.k-renvoi {
+  background: var(--panel);
+  border-color: #5f6670;
+}
+.adm-node.sel {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+  z-index: 4;
+}
+.adm-node-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 900;
+  text-transform: uppercase;
+  opacity: 0.8;
+  margin-bottom: 3px;
+}
+.adm-node-txt {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+/* Couleurs rapides et puces médicaments dans l'inspecteur */
+.adm-couleurs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm-coul-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.adm-coul-btn[aria-pressed="true"] {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+.adm-meds-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 170px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+}
+.adm-med-chip {
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.adm-med-chip[aria-pressed="true"] {
+  background: #2e7d32;
+  border-color: #1b5e20;
+  color: #fff;
+}
+
+.adm-edge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  margin-bottom: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+}
+.adm-edge-row input[type="text"] {
+  width: 96px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.adm-edge-row select {
+  flex: 1 1 130px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.adm-edge-row .b {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Historique */
+.adm-hist-l {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.adm-hist-l li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm-hist-l li:last-child {
+  border-bottom: none;
+}
+.adm-hist-meta small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}

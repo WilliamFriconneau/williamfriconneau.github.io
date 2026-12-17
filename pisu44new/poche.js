@@ -8,8 +8,18 @@
   const h = (tag, attrs = {}, html) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (html !== undefined) e.innerHTML = html; return e; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-  const classeCode = c => /SSO$/.test(c) ? "sso" : /AT$/.test(c) ? "at" : /E$/.test(c) ? "e" : /^M/.test(c) ? "med" : /A$/.test(c) ? "a" : "gen";
-  const estGen = c => /^(GEN|ANNEXE|BIBLIO|00)/.test(c);
+  const estLocal = c => !!(window.PISU_ADMIN && window.PISU_ADMIN.isLocal(c));
+  const estAdmin = () => !!(window.PISU_ADMIN && window.PISU_ADMIN.isUnlocked());
+  const classeCode = c => {
+    const g = P[c]?.groupe || "";
+    if (/SSO$/.test(c) || /soutien sanitaire/i.test(g)) return "sso";
+    if (/AT$/.test(c) || /télémédecine/i.test(g)) return "at";
+    if (/^M/.test(c) && M[c]) return "med";
+    if (/^[1-9]E$/.test(c) || /^Enfant/i.test(g) || (/E$/.test(c) && !g)) return "e";
+    if (/^[1-9]A$/.test(c) || /^Adulte/i.test(g) || (/A$/.test(c) && !g)) return "a";
+    return "gen";
+  };
+  const estGen = c => /^(GEN|ANNEXE|BIBLIO|00)/.test(c) || P[c]?.groupe === "Généralités et annexes";
   const paire = c => { const m = /^([1-9])([AE])$/.exec(c); return m ? m[1] + (m[2] === "A" ? "E" : "A") : null; };
   const PROTO_AT = ["1AT", "2AT"], PROTO_SSO = ["1SSO", "2SSO", "3SSO", "4SSO", "5SSO"];
   const ORDRE_GEN = ["00-preface", "GEN-explications-pisu", "GEN-explications-logigrammes", "GEN-marche-generale", "ANNEXE-bilan-circonstanciel", "ANNEXE-bilan-primaire", "ANNEXE-bilan-secondaire-glasgow", "ANNEXE-constantes-apgar-malinas", "GEN-acronymes", "BIBLIO"];
@@ -42,8 +52,8 @@
   // ------------------------------------------------------------- logigramme : suite verticale, branches côte à côte ou empilées
   const KIND = {
     titre: ["Départ", "titre"], question: ["Décision", "question"], medicament: ["Médicament", "medicament"],
-    action: ["Action", "action"], appel: ["Appel CRRA 15", "appel"], orientation: ["Orientation", "orientation"],
-    renvoi: ["Renvoi", "renvoi"], fin: ["Fin du logigramme", "fin"],
+    action: ["Action", "action"], widget: ["Info / Widget", "widget"], appel: ["Appel CRRA 15", "appel"],
+    orientation: ["Orientation", "orientation"], renvoi: ["Renvoi", "renvoi"], fin: ["Fin du logigramme", "fin"],
   };
   const estQuinze = n => n.k === "appel" && /^\s*(☎\s*)?15\s*$/.test(n.txt);
   const PICTO15 = '<img class="picto15" src="images/icones/appel15.svg" alt="Appel CRRA 15">';
@@ -60,6 +70,11 @@
     if (/PISU|PSSO|Appliquer/i.test(n.txt))
       [...new Set((n.txt.match(/\b([1-9] ?[AE]|[12] ?AT|[1-5] ?SSO)\b/g) || []).map(c => c.replace(" ", "")))].filter(c => P[c])
         .forEach(c => t.push({ href: `#/p/${c}`, lab: `Ouvrir le ${c}` }));
+    (n.liens || []).forEach(l => {
+      if (l && l.href && /^#\/(med|p|t)\/[A-Za-z0-9_-]+$/.test(l.href) && !t.some(x => x.href === l.href)) {
+        t.push({ href: l.href, lab: esc(l.lab || l.href) });
+      }
+    });
     return t;
   }
   // ------------------------------------------------------------- infos d'un nœud : ce que disent la fiche, le protocole, les points à confirmer
@@ -102,22 +117,26 @@
     return (BLOCS[code] = out);
   }
   function infosNoeud(code, n) {
-    if (n.k === "titre") return "";
-    const nm = mots(n.txt.replace(/M\d+/g, ""));
-    if (!nm.size && !(n.meds || []).length && !(BOU[code] || {})[n.id]) return "";
+    const infoPerso = n.info ? `<div class="inf-b inf-widget"><span class="inf-src">${esc(n.infoTitre || "Info-bulle")}</span>${window.PISU_ADMIN ? window.PISU_ADMIN.sanitizeHtml(n.info) : esc(n.info)}</div>` : "";
+    if (n.k === "titre") return infoPerso;
+    const nm = mots((n.txt || "").replace(/M\d+/g, ""));
+    if (!infoPerso && !nm.size && !(n.meds || []).length && !(BOU[code] || {})[n.id]) return "";
     const score = m => [...nm].filter(w => m.has(w)).length;
     const vus = new Set();
-    const choisis = blocs(code).map(b => ({ b, s: score(b.m) })).filter(x => x.s >= Math.min(2, nm.size))
-      .sort((a, b) => b.s - a.s).filter(x => { const k = x.b.html; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, 3);
-    let html = choisis.map(x => `<div class="inf-b"><span class="inf-src">${x.b.src}</span>${x.b.html}</div>`).join("");
+    const choisis = P[code] ? blocs(code).map(b => ({ b, s: score(b.m) })).filter(x => x.s >= Math.min(2, nm.size))
+      .sort((a, b) => b.s - a.s).filter(x => { const k = x.b.html; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, 3) : [];
+    let html = infoPerso + choisis.map(x => `<div class="inf-b"><span class="inf-src">${x.b.src}</span>${x.b.html}</div>`).join("");
     const bo = (BOU[code] || {})[n.id];
     if (bo) html = `<div class="inf-b"><span class="inf-src">Répétition</span>${esc(bo.rythme)}. Arrêt : ${esc(bo.arret)}</div>` + html;
     (n.meds || []).forEach(m => { const v = videoPour(m, code); if (v) html += videoHtml(v); });
     return html;
   }
   function structure(L) {
+    if (!L || !L.nodes || !L.nodes.length) return [];
+    const byId = Object.fromEntries(L.nodes.map(n => [n.id, n]));
+    const startId = byId[L.start] ? L.start : L.nodes[0].id;
     const out = {};
-    L.edges.forEach(e => (out[e.s] = out[e.s] || []).push(e));
+    (L.edges || []).forEach(e => { if (byId[e.s] && byId[e.t]) (out[e.s] = out[e.s] || []).push(e); });
     const R = {};
     const reach = id => { if (R[id]) return R[id]; const d = { [id]: 0 }, q = [id]; while (q.length) { const u = q.shift(); (out[u] || []).forEach(e => { if (!(e.t in d)) { d[e.t] = d[u] + 1; q.push(e.t); } }); } return (R[id] = d); };
     const fait = new Set();
@@ -144,7 +163,7 @@
       }
       return items;
     }
-    return suite(L.start, new Set());
+    return suite(startId, new Set());
   }
   // colonnes à glisser : l'onglet suit la colonne à l'écran, la hauteur suit la colonne affichée
   function carrousel(choix, ong, sp) {
@@ -193,7 +212,7 @@
   const perimee = () => { if (enCours() && INT.maj && Date.now() - INT.maj > DUREE_MAX) { nouvelleIntervention(); return true; } return false; };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && perimee()) route(); });
   const garderVic = () => { if (!INT.debut) INT.debut = Date.now(); sauverInt(); majApresVic(); };
-  const majPerf = () => document.querySelectorAll("[data-perf]").forEach(el => { const L = P[el.closest("[data-code]")?.dataset.code]?.logi; const n = L && L.nodes.find(x => x.id === el.dataset.perf); if (n) el.innerHTML = perfusions(n); });
+  const majPerf = () => document.querySelectorAll("[data-perf]").forEach(el => { const c = el.closest("[data-code]")?.dataset.code; const L = P[c]?.logi; const n = L && L.nodes.find(x => x.id === el.dataset.perf); if (n) el.innerHTML = perfusions(n, c); });
   const heure = t => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const evtsDe = (code, id, j) => INT.evts.filter(e => e.code === code && e.id === id && (j == null || e.j === j));
   function noter(code, id, j, txt) { if (!INT.debut) INT.debut = Date.now(); INT.evts.push({ t: Date.now(), code, id, j, txt }); sauverInt(); }
@@ -359,6 +378,13 @@
     M14: ["M14"], M16: ["M16/IV", "M16/PO"], M17: ["M17"], M18: ["M18"], M19: ["M19"] };
   function majPosologie(el) {
     const [code, id] = el.dataset.posologie.split(":");
+    if (id && estLocal(code)) {
+      el.hidden = false;
+      el.classList.add("posologie-desactivee");
+      el.innerHTML = `<span><b>Calcul de posologie désactivé</b> · protocole modifié, non validé SDIS</span>`;
+      return;
+    }
+    el.classList.remove("posologie-desactivee");
     const refs = id ? EXTRA_DOSES[code]?.[id] : REFS_MED[code];
     const posos = (refs || []).map(ref => [ref, posologieFiche(ref, id ? code : "")]).filter(([, p]) => p);
     el.hidden = !posos.length;
@@ -374,6 +400,9 @@
     posos.forEach(([, p]) => tables[p.table]?.tBodies[0]?.rows[p.ligne]?.classList.add("ligne-dose"));
   }
   function calculDose(inj, code) {
+    if (code && estLocal(code)) {
+      return { hors: "Protocole modifié, non validé SDIS : calcul de dose désactivé.", m: inj.m };
+    }
     const am = code && ageMin(code), si = code && SI[code]?.[inj.m];
     if (code && vic.age != null && ((/^[1-9]E$/.test(code) && vic.age >= 15) || (/^[1-9]A$/.test(code) && vic.age < 15))) {
       return { hors: `Protocole ${code} hors âge à ${ageTexte(vic.age)}.`, m: inj.m };
@@ -439,8 +468,9 @@
     return `<span class="eq">${ampsHtml}${solvant > 0.001 ? `<span class="eq-o">+</span>${ico("solv", `${nb(solvant)} ml`, esc(solv))}` : ""}<span class="eq-o">=</span>${ico("ser", `${nb(p.vol)} ml`, `<b>${nb(p.conc)} ${esc(p.u)}/ml</b>`)}</span>`;
   }
   // poches de perfusion d'un nœud : volume (au poids s'il le faut, plafonné comme le dit le PISU) et débit
-  function perfusions(n) {
-    const t = n.txt.replace(/\n/g, " ");
+  function perfusions(n, code) {
+    if (code && estLocal(code)) return "";
+    const t = (n.txt || "").replace(/\n/g, " ");
     const re = /(NaCl(?: 0,9 %)?|Ringer Lactate|G ?5 %)\s*(?:VVP\s*)?(\d+(?:,\d+)?)\s*ml(\/kg)?([^+]*)/g;
     const out = [];
     for (const m of t.matchAll(re)) {
@@ -485,8 +515,9 @@
       while (q.length) { const u = q.shift(); (out[u] || []).forEach(e => { if (!(e.t in ordre)) { ordre[e.t] = k++; q.push(e.t); } }); }
       const pas = Object.entries(nds).filter(([, l]) => l.some(inj => inj.m === code)).sort((x, y) => (ordre[x[0]] ?? 99) - (ordre[y[0]] ?? 99));
       if (!pas.length) return;
-      const premier = pas[0][1].find(inj => inj.m === code), r0 = calculDose(premier);
-      html += `<div class="tl-p"><a class="cm-p" href="#/p/${c}/logi">${picto(c)}<span class="code ${classeCode(c)}">${c}</span><span>${esc(P[c].titre)}</span></a>${r0.pv ? equation(r0.pv) : ""}<ol class="tl">`;
+      const premier = pas[0][1].find(inj => inj.m === code), r0 = calculDose(premier, c);
+      const badge = estLocal(c) ? ` <span class="non-valide-tag">modifié, non validé SDIS</span>` : "";
+      html += `<div class="tl-p"><a class="cm-p" href="#/p/${c}/logi">${picto(c)}<span class="code ${classeCode(c)}">${c}</span><span>${esc(P[c].titre)}${badge}</span></a>${!estLocal(c) && r0.pv ? equation(r0.pv) : ""}<ol class="tl">`;
       pas.forEach(([id, l]) => l.forEach((inj, j) => {
         if (inj.m !== code) return;
         const n = L.nodes.find(x => x.id === id), d = doseTexte(inj, c), bo = (BOU[c] || {})[id];
@@ -571,7 +602,7 @@
     const ligne = t => (t || "").replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
     const d = document.createElement("div"); d.innerHTML = p.fiche || "";
     const bilan = [...d.querySelectorAll("p.callout.info")].map(x => ligne(x.textContent)).filter(Boolean);
-    const S = [ligne(byId[L.start].txt), `Victime : ${vic.age != null ? ageTexte(vic.age) : "âge ___"}, ${vic.poids != null ? nb(vic.poids) + " kg" : "poids ___"}`];
+    const S = [ligne((byId[L.start] || L.nodes[0] || {}).txt), `Victime : ${vic.age != null ? ageTexte(vic.age) : "âge ___"}, ${vic.poids != null ? nb(vic.poids) + " kg" : "poids ___"}`];
     const E = [];
     (cheminVers(L, id) || []).forEach(e => {
       const src = byId[e.s], n = byId[e.t];
@@ -610,13 +641,18 @@
           const n = byId[it.id], [titre, cl] = KIND[n.k] || KIND.action;
           const wrap = h("div", { class: "lg-nw", id: "n-" + n.id });
           const cs = cibles(n), inf = infosNoeud(code, n);
-          const pf = perfusions(n);
-          const aDose = (DOSES[code]?.[n.id] || []).length, assoc = !prof ? cs.filter(c => /^#\/p\//.test(c.href)).map(c => c.href.slice(4)).filter(c => P[c]?.logi && c !== code) : [];
-          const ctx = aDose || n.k === "appel" || assoc.length || inf;
+          const pf = perfusions(n, code);
+          const aDose = (DOSES[code]?.[n.id] || []).length;
+          const doseBloquee = !aDose && estLocal(code) && (n.k === "medicament" || (n.meds || []).length > 0);
+          const assoc = !prof ? cs.filter(c => /^#\/p\//.test(c.href)).map(c => c.href.slice(4)).filter(c => P[c]?.logi && c !== code) : [];
+          const ctx = aDose || doseBloquee || n.k === "appel" || assoc.length || inf;
           const contenu = (n.k === "question" ? "" : `<span class="lg-k">${titre}</span>`) + `<span class="lg-tx">${estQuinze(n) ? PICTO15 : n.html}</span>` + (pf ? `<span class="lg-perf" data-perf="${n.id}">${pf}</span>` : "") + (n.ecart ? ecartHtml(n.ecart) : "");
           const liens = cs.length ? `<span class="renvois">${cs.map(c => `<a class="b" href="${c.href}">${c.lab} ›</a>`).join(" ")}</span>` : "";
           const noeud = h("div", ctx ? { class: `lg-n k-${cl} a-info`, role: "button", tabindex: "0", "aria-expanded": "false" } : { class: `lg-n k-${cl}` },
-            contenu + liens + (ctx ? `<span class="lg-plus" aria-hidden="true">${aDose ? "💉" : n.k === "appel" ? "☎" : "i"}</span>` : ""));
+            contenu + liens + (ctx ? `<span class="lg-plus" aria-hidden="true">${aDose || doseBloquee ? "💉" : n.k === "appel" ? "☎" : "i"}</span>` : ""));
+          if (n.customFill && /^#[0-9a-fA-F]{6}$/.test(n.customFill)) noeud.style.backgroundColor = n.customFill;
+          if (n.customStroke && /^#[0-9a-fA-F]{6}$/.test(n.customStroke)) noeud.style.borderColor = n.customStroke;
+          if (n.customColor && /^#[0-9a-fA-F]{6}$/.test(n.customColor)) noeud.style.color = n.customColor;
           if (EXTRA_DOSES[code]?.[n.id]) {
             const resultat = h("div", { class: "posologie", "data-posologie": `${code}:${n.id}` });
             majPosologie(resultat);
@@ -626,6 +662,7 @@
           if (ctx) {
             const info = h("div", { class: "lg-info", hidden: "" });
             if (aDose) { const d = h("div", { class: "lg-dose", "data-dose": `${code}:${n.id}` }); majDose(d); info.appendChild(d); }
+            else if (doseBloquee) { info.appendChild(h("div", { class: "lg-dose" }, `<span class="ds"><span class="ds-hors">Protocole modifié, non validé SDIS : calcul de dose désactivé.</span></span>`)); }
             if (n.k === "appel") { const sd = h("div", { class: "saed", "data-saed": `${code}:${n.id}` }, `<p class="saed-t">Bilan au 15</p><div class="saed-c"></div>`); info.appendChild(sd); }
             assoc.forEach(autre => {
               // le protocole associé s'ouvre sous le nœud, dans le logigramme ; les branches voisines se replient
@@ -753,7 +790,20 @@
     }
     return source;
   }
-  const ficheProto = (code, partie) => sourceSDIS("p/" + code, partie) || fiche(P[code][partie]);
+  const ficheProto = (code, partie) => {
+    if (estLocal(code)) {
+      const wrap = h("div");
+      wrap.appendChild(fiche(P[code][partie] || ""));
+      const src = sourceSDIS("p/" + code, partie);
+      if (src) {
+        const orig = h("details", { class: "bloc rappel-fiche" }, "<summary>Page originale du SDIS (référence non modifiée)</summary>");
+        orig.appendChild(src);
+        wrap.appendChild(orig);
+      }
+      return wrap;
+    }
+    return sourceSDIS("p/" + code, partie) || fiche(P[code][partie]);
+  };
   function onglets(liste, actif, base) {
     const bar = h("nav", { class: "seg", "aria-label": "Parties de la page" });
     liste.forEach(it => bar.appendChild(h("a", { href: `${base}/${it.id}`, "aria-current": String(it.id === actif.id), class: "seg-b" }, it.titre)));
@@ -784,14 +834,15 @@
   // silhouette d'enfant, en bas à droite, sur pastille bleue
   const ENFANT = '<g class="pi-enf"><circle cx="20" cy="20" r="8.5" class="pi-enf-fond"/><circle cx="20" cy="15.6" r="2.3" class="pi-enf-tete"/><path d="M15.8 26v-3.4a4.2 4.2 0 0 1 8.4 0V26z" class="pi-enf-tete"/></g>';
   function picto(c) {
-    const m = c.match(/^(\d)([AE])$/), d = PICTO[c] || (m && PICTO[m[1]]);
+    const m = c.match(/^(\d)([AE])$/), d = PICTO[c] || (m && PICTO[m[1]]) || (estLocal(c) && !estGen(c) ? '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h6M9 15h4"/>' : null);
     if (!d) return "";
-    const enf = m && m[2] === "E";
+    const enf = (m && m[2] === "E") || (estLocal(c) && classeCode(c) === "e");
     return `<svg class="picto ${classeCode(c)}" viewBox="0 0 24 24" aria-hidden="true"><g class="pi-tr"${enf ? ' transform="translate(-1.5 -1.5) scale(.85)"' : ""}>${d}</g>${enf ? ENFANT : ""}</svg>`;
   }
   function lienCode(c) {
     const p = P[c];
-    return `<a class="ligne proto ${classeCode(c)}" href="#/p/${c}">${picto(c)}<span class="code ${classeCode(c)}">${c}</span><span>${esc(p.titre)}</span></a>`;
+    const badge = estLocal(c) ? ` <span class="non-valide-tag">modifié, non validé SDIS</span>` : "";
+    return `<a class="ligne proto ${classeCode(c)}${estLocal(c) ? " est-local" : ""}" href="#/p/${c}">${picto(c)}<span class="code ${classeCode(c)}">${c}</span><span>${esc(p.titre)}${badge}</span></a>`;
   }
   // déjà ouvert depuis l'écran d'accueil : inutile de proposer l'installation
   const installe = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -809,7 +860,12 @@
   }
   const T = window.PISU_TECH || { cats: [], fiches: [] };
   const TECH = Object.fromEntries(T.fiches.map(f => [f.id, f]));
-  const listeProtos = suf => [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(i => P[i + suf]).map(i => lienCode(i + suf)).join("");
+  const listeProtos = suf => {
+    const grp = suf === "E" ? "Enfant < 15 ans" : "Adulte et enfant ≥ 15 ans";
+    const base = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => i + suf).filter(c => P[c] && (!estLocal(c) || P[c].groupe === grp));
+    const extras = Object.keys(P).filter(c => !base.includes(c) && !PROTO_AT.includes(c) && !PROTO_SSO.includes(c) && !estGen(c) && P[c]?.groupe === grp);
+    return [...base, ...extras].map(lienCode).join("");
+  };
   // ------------------------------------------------------------- accueil : protocoles (adulte ou enfant), médicaments, techniques, plus
   // ------------------------------------------------------------- bandeau d'installation, selon l'appareil et le navigateur
   function plateforme() {
@@ -854,12 +910,14 @@
     const bi = bandeauInstall(); if (bi) app.appendChild(bi);
     app.appendChild(h("div", { class: "contenu accueil" }, blocRecents()));
     app.appendChild(seg);
+    const ats = [...PROTO_AT.filter(c => P[c]), ...Object.keys(P).filter(c => !PROTO_AT.includes(c) && P[c]?.groupe === "Actes de télémédecine")];
     app.appendChild(h("div", { class: "contenu accueil" }, `<section class="bloc">${listeProtos(pub === "enfants" ? "E" : "A")}</section>`
-      + `<section class="bloc"><h2>Actes de télémédecine</h2>${PROTO_AT.filter(c => P[c]).map(lienCode).join("")}</section>`));
+      + `<section class="bloc"><h2>Actes de télémédecine</h2>${ats.map(lienCode).join("")}</section>`));
   }
   function pageSSO() {
     document.title = "SSO · PISU 44";
-    app.appendChild(h("div", { class: "contenu accueil" }, `<h1 class="h-rub">Soutien sanitaire opérationnel</h1><section class="bloc">${PROTO_SSO.filter(c => P[c]).map(lienCode).join("")}</section>`));
+    const ssos = [...PROTO_SSO.filter(c => P[c]), ...Object.keys(P).filter(c => !PROTO_SSO.includes(c) && P[c]?.groupe === "Soutien sanitaire opérationnel")];
+    app.appendChild(h("div", { class: "contenu accueil" }, `<h1 class="h-rub">Soutien sanitaire opérationnel</h1><section class="bloc">${ssos.map(lienCode).join("")}</section>`));
   }
   function pageMedicaments() {
     document.title = "Médicaments · PISU 44";
@@ -1158,21 +1216,26 @@
     try { if (sessionStorage.getItem("pisu44new-confirmer")) cache.hidden = false; } catch (e) {}
     cache.addEventListener("click", () => { try { sessionStorage.setItem("pisu44new-confirmer", "1"); } catch (e) {} });
     $(".contenu", app).append(ap, cache);
+    window.PISU_ADMIN?.attachHiddenPlusTrigger($(".contenu", app), ap);
   }
   function pageProto(code, partie, cible) {
     const p = P[code];
     document.title = `${estGen(code) ? "" : code + " · "}${p.titre}`;
     if (!estGen(code)) noterRecent(`#/p/${code}`, `${picto(code)}<span class="code ${classeCode(code)}">${code}</span>`);
-    const tete = h("div", { class: "p-tete" }, `<div class="pt-tx"><h1>${estGen(code) ? "" : `${picto(code)}<span class="code ${classeCode(code)}">${code}</span>`}${esc(p.titre)}</h1>${p.ecartTitre ? `<p>${ecartHtml(p.ecartTitre)}</p>` : ""}</div>`);
+    const badgeLocal = estLocal(code) ? ` <span class="non-valide-tag">modifié, non validé SDIS</span>` : "";
+    const tete = h("div", { class: "p-tete" }, `<div class="pt-tx"><h1>${estGen(code) ? "" : `${picto(code)}<span class="code ${classeCode(code)}">${code}</span>`}${esc(p.titre)}${badgeLocal}</h1>${p.ecartTitre ? `<p>${ecartHtml(p.ecartTitre)}</p>` : ""}</div>`);
     const autre = paire(code);
     if (autre && P[autre]) tete.appendChild(h("a", { class: "b ae-b", href: `#/p/${autre}/${partie || (p.fiche ? "fiche" : "logi")}`, "aria-label": `Même protocole pour ${/E$/.test(autre) ? "l'enfant" : "l'adulte"}` }, `${autre} ⇄`));
     if (SC_LIENS[code]) tete.appendChild(h("div", { class: "sc-liens" }, SC_LIENS[code].map(k => `<a class="b" href="#/score/${k}">Calculer ${esc(SCORES[k].court)}</a>`).join("")));
     app.appendChild(tete);
+    const bandeauLocal = window.PISU_ADMIN?.renderNotice(code);
+    if (bandeauLocal) app.appendChild(bandeauLocal);
     const { inc, cor } = errataPour(code);
     const liste = [];
     const memos = window.PISU_MEMOS?.par_pisu?.[code] || [];
-    if (p.fiche) liste.push({ id: "fiche", titre: /AT$/.test(code) ? "Texte" : estGen(code) ? "Texte" : "Fiche", rendre: z => z.appendChild(ficheProto(code, "fiche")) });
-    if (p.logi) liste.push({ id: "logi", titre: "Logigramme", rendre: z => {
+    if (p.fiche || (estAdmin() && !estGen(code))) liste.push({ id: "fiche", titre: /AT$/.test(code) ? "Texte" : estGen(code) ? "Texte" : "Fiche", rendre: z => z.appendChild(p.fiche ? ficheProto(code, "fiche") : h("p", { class: "vide" }, `Onglet Fiche vide. <a href="#/admin/editer/${encodeURIComponent(code)}/fiche">Éditer</a>`)) });
+    if (p.logi || (estAdmin() && !estGen(code))) liste.push({ id: "logi", titre: "Logigramme", rendre: z => {
+      if (!p.logi) { z.appendChild(h("p", { class: "vide" }, `Aucun logigramme. <a href="#/admin/editer/${encodeURIComponent(code)}/logi">Créer un logigramme</a>`)); return; }
       if (p.fiche) {
         const rappel = h("details", { class: "bloc rappel-fiche" }, "<summary>Fiche du protocole</summary>");
         rappel.appendChild(ficheProto(code, "fiche"));
@@ -1187,7 +1250,7 @@
         z.appendChild(original);
       }
     } });
-    if (p.protocole) liste.push({ id: "protocole", titre: "Protocole", rendre: z => z.appendChild(ficheProto(code, "protocole")) });
+    if (p.protocole || (estAdmin() && !estGen(code))) liste.push({ id: "protocole", titre: "Protocole", rendre: z => z.appendChild(p.protocole ? ficheProto(code, "protocole") : h("p", { class: "vide" }, `Onglet Protocole vide. <a href="#/admin/editer/${encodeURIComponent(code)}/protocole">Éditer</a>`)) });
     // sans logigramme (AT, SSO), l'aide-mémoire garde son onglet
     if (memos.length && !p.logi) liste.push({ id: "memo", titre: "Mémo", rendre: z => z.appendChild(blocMemos(memos)) });
     // « À confirmer » n'apparaît plus dans les protocoles : on y accède par le menu caché de « Plus »
@@ -1257,7 +1320,7 @@
   let INDEX = null;
   function indexer() {
     INDEX = [];
-    Object.values(P).forEach(p => INDEX.push({ t: `${p.code} ${p.titre}`, c: texteDe((p.fiche || "") + " " + (p.protocole || "")) + " " + (p.logi ? p.logi.nodes.map(n => n.txt).join(" ") : ""), href: `#/p/${p.code}`, lab: `${estGen(p.code) ? "" : `<span class="code ${classeCode(p.code)}">${p.code}</span>`}${esc(p.titre)}` }));
+    Object.values(P).forEach(p => INDEX.push({ t: `${p.code} ${p.titre}`, c: texteDe((p.fiche || "") + " " + (p.protocole || "")) + " " + (p.logi ? p.logi.nodes.map(n => n.txt).join(" ") : ""), href: `#/p/${p.code}`, lab: `${estGen(p.code) ? "" : `<span class="code ${classeCode(p.code)}">${p.code}</span>`}${esc(p.titre)}${estLocal(p.code) ? ' <span class="non-valide-tag">modifié, non validé SDIS</span>' : ""}` }));
     Object.values(M).forEach(m => INDEX.push({ t: `${m.code} ${m.dci} ${m.spe}`, c: texteDe(m.fiche), href: `#/med/${m.code}`, lab: `<span class="code med">${m.code}</span>${esc(m.dci)} <small>${esc(m.spe)}</small>` }));
     T.fiches.forEach(f => INDEX.push({ t: `${f.titre} ${f.document || ""}`, c: f.motsCles || (f.texte || []).join(" ") + " " + f.videos.map(v => v.titre).join(" "), href: `#/t/${f.id}`, lab: `<span class="code tech">T</span>${esc(f.titre)}` }));
     (window.PISU_COMP?.fiches || []).forEach(f => INDEX.push({ t: f.titre, c: [f.pour_quoi, ...(f.etapes || []).map(e => e.t), ...(f.points_cles || []).map(e => e.t)].join(" "), href: `#/c/${f.id}`, lab: `<span class="code comp">IDE</span>${esc(f.titre)}` }));
@@ -1335,7 +1398,7 @@
   const barre = h("div", { class: "vicbar", hidden: "" });
   document.body.appendChild(barre);
   const CHAMPS = { poids: { lab: "Poids", u: "kg", min: 1, max: 200, px: 7, pas: v => (v < 20 ? 0.5 : 1) }, age: { lab: "Âge", u: "ans", min: 0, max: 110, px: 9, pas: () => 1 } };
-  const toast = txt => { const t = h("div", { class: "toast", role: "status" }, txt); document.body.appendChild(t); setTimeout(() => t.remove(), 3200); };
+  const toast = txt => { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = h("div", { class: "toast", role: "status" }, txt); document.body.appendChild(t); setTimeout(() => t.remove(), 3200); };
   // âge connu et protocole du mauvais public : on passe tout de suite au bon, et on le dit
   function bonPublic() {
     const r = decodeURIComponent(location.hash || ""), m = r.match(/^#\/p\/([1-9])([AE])(\/.*)?$/);
@@ -1549,12 +1612,13 @@
   const bas = h("nav", { class: "bas", "aria-label": "Rubriques" }, RUB.map(r => `<a href="${r.href}" data-r="${r.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${r.ic}</svg><span>${r.lab}</span></a>`).join(""));
   document.body.appendChild(bas);
   function rubrique(r) {
+    if (/^#\/admin(\/|$)/.test(r)) return "plus";
     if (/^#\/(med\/|medicaments)/.test(r)) return "plus";
     if (r === "#/sso") return "sso";
     if (/^#\/(t\/|techniques)/.test(r)) return "techniques";
     if (/^#\/(plus|reste|c\/|confirmer|memo|journal|score|trauma|versions)/.test(r)) return "plus";
     const m = r.match(/^#\/p\/([^/]+)/);
-    if (m && /SSO$/.test(m[1])) return "sso";
+    if (m && (/SSO$/.test(m[1]) || P[m[1]]?.groupe === "Soutien sanitaire opérationnel")) return "sso";
     if (m && estGen(m[1])) return "plus";
     return "protocoles";
   }
@@ -1567,8 +1631,10 @@
     bas.querySelectorAll("a").forEach(a => a.setAttribute("aria-current", String(a.dataset.r === rub)));
     const home = /^#\/?(adultes|enfants|medicaments|techniques|plus|reste|sso)?$/.test(r);
     $("#accueil").hidden = home;
+    window.PISU_ADMIN?.syncTopAdminBar();
     let m;
-    if ((m = r.match(/^#\/p\/([^/]+)(?:\/([a-z]+))?(?:\/(.+))?$/)) && P[m[1]]) pageProto(m[1], m[2], m[3]);
+    if ((m = r.match(/^#\/admin(?:\/(.*))?$/)) && window.PISU_ADMIN) window.PISU_ADMIN.renderPageAdmin(m[1] || "");
+    else if ((m = r.match(/^#\/p\/([^/]+)(?:\/([a-z]+))?(?:\/(.+))?$/)) && P[m[1]]) pageProto(m[1], m[2], m[3]);
     else if ((m = r.match(/^#\/med\/(M\d+)(?:\/([a-z]+))?$/)) && M[m[1]]) pageMed(m[1], m[2]);
     else if ((m = r.match(/^#\/t\/([a-z0-9-]+)$/)) && TECH[m[1]]) pageTech(m[1]);
     else if ((m = r.match(/^#\/c\/([a-z0-9-]+)$/)) && window.PISU_COMP && (m[1] === "cadre" || PISU_COMP.fiches.some(f => f.id === m[1]))) pageComp(m[1]);
@@ -1585,9 +1651,9 @@
     else pageProtocoles((r.match(/^#\/(adultes|enfants)$/) || [])[1]);
     if (repriseY != null) { const y = repriseY; repriseY = null; requestAnimationFrame(() => window.scrollTo(0, y)); }
     majBandeauInt();
-    const pc = protoDe(r), avecVic = (pc && !estGen(pc)) || /^#\/med\//.test(r);
+    const pc = protoDe(r), avecVic = (pc && !estGen(pc) && !estLocal(pc)) || /^#\/med\//.test(r);
     barre.hidden = !avecVic; document.body.classList.toggle("avec-vic", avecVic); majBarre();
-    document.body.classList.toggle("peds", /^[1-9]E$/.test(pc || "") || r === "#/enfants");
+    document.body.classList.toggle("peds", (pc && classeCode(pc) === "e") || r === "#/enfants");
     bonPublic();
   }
   // ------------------------------------------------------------- la VLI : au démarrage, à l'ouverture d'un protocole, et de temps en temps
@@ -1719,6 +1785,12 @@
     };
     document.body.appendChild(d);
   }
+  window.PISU_ADMIN?.registerApp({
+    invalidate: () => { INDEX = null; Object.keys(BLOCS).forEach(k => delete BLOCS[k]); },
+    reroute: () => { INDEX = null; Object.keys(BLOCS).forEach(k => delete BLOCS[k]); route(); },
+    renderLogigramme: (c, L) => logigramme(c, L, 1),
+    toast
+  });
   route();
   premierLancement();
   passe();
