@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#a8191a">
+<title>PISU 44 enrichie</title>
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PISU 44 enrichie">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="poche.css">
+<link rel="stylesheet" href="retour.css">
+</head>
+<body>
+<header class="barre">
+  <a id="accueil" class="b rond" href="#/" aria-label="Retour au sommaire" hidden>◀</a>
+  <a class="marque" href="#/"><img src="images/logo_sdis44.png" alt="SDIS 44"><span>PISU 44 enrichie</span></a>
+  <label class="champ"><span aria-hidden="true">⌕</span><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Chercher" aria-label="Chercher dans le carnet"></label>
+  <button class="b rond" id="theme" type="button">◐</button>
+  <ul id="res" class="res" hidden aria-label="Résultats"></ul>
+<a class="choix-edition" href="../pisu44/">Versions</a>
+<a class="mode-bascule" href="../sdis44/" data-mode="sdis44">SDIS original</a>
+</header>
+<p class="mode-message" role="status" hidden></p>
+<main id="app"></main>
+<script src="data/pages.js"></script>
+<script src="data/medicaments.js"></script>
+<script src="data/errata.js"></script>
+<script src="data/images.js"></script>
+<script src="data/boucles.js"></script>
+<script src="data/doses.js"></script>
+<script src="preparations/index.js"></script>
+<script src="techniques/index.js"></script>
+<script src="data/competences.js"></script>
+<script src="data/memos.js"></script>
+<script src="data/trauma.js"></script>
+<script src="data/versions.js"></script>
+<script src="data/original.js"></script>
+<script src="poche.js"></script>
+<script src="retour.js"></script>
+<script src="mode.js"></script>
+</body>
+</html>

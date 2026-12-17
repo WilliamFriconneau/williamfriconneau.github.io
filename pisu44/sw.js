@@ -59,7 +59,7 @@ self.addEventListener("fetch", e => {
     if (nom) {
       const c = await caches.open(nom);
       let u = req.url.split("#")[0].split("?")[0];
-      if (req.mode === "navigate" || u === self.registration.scope) u = url("index.html");
+      if (u === self.registration.scope) u = url("index.html");
       const r = await c.match(u);
       if (r) return r;
     }
