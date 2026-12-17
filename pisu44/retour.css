@@ -1,0 +1,3 @@
+.retour-protocole,.choix-edition{color:inherit;font:inherit}
+.retour-protocole{position:sticky;top:56px;z-index:31;display:block;margin:4px auto;padding:0 12px;min-height:44px;border:2px solid currentColor;border-radius:10px;background:var(--panel,#fff);color:var(--ink,#17212d);font-weight:750;cursor:pointer}
+.choix-edition{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-size:13px}

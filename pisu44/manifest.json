@@ -1,10 +1,20 @@
 {
- "version": "f7fff8b23e97b8a8",
+ "version": "f73a1e9632c4228a",
  "files": [
+  {
+   "path": "actuelle.html",
+   "sha256": "6f60eca7ed4d0614cfece39d5b648a2ed9121b1f65e027d7bb487dfb8ddb1edd",
+   "size": 1779
+  },
   {
    "path": "app.webmanifest",
    "sha256": "b1f7c9ab0458d499b7095795d1c1ab83736101b503b35adfa5494abfd40bef96",
    "size": 586
+  },
+  {
+   "path": "choix.js",
+   "sha256": "55fbcfd9a47ed1ce9b074f873a960d650ce4a3331e39247bd6c47b5f11b5fa66",
+   "size": 1260
   },
   {
    "path": "data/boucles.js",
@@ -228,8 +238,8 @@
   },
   {
    "path": "index.html",
-   "sha256": "58d3a09e09bcf56aafe74ebf75bba0b41373be1d0a484becbc13ce7bd770597b",
-   "size": 1649
+   "sha256": "3451976e1abd4bff61c1bdd325965256a66d3b6df7ed383e0248d9dd1ccf256b",
+   "size": 1671
   },
   {
    "path": "poche.css",
@@ -407,14 +417,24 @@
    "size": 2867
   },
   {
+   "path": "retour.css",
+   "sha256": "1c3b75dadbf1528c551a0e81b1f0db5d2e9192804b20b35bef465dcddbce25cf",
+   "size": 411
+  },
+  {
+   "path": "retour.js",
+   "sha256": "5f2b38b8bf21d74f0748418788fbf5ad23e246e1d80efdbbc9fbd7495749ad9b",
+   "size": 1911
+  },
+  {
    "path": "style.css",
    "sha256": "b86f7825935aadc11d88279391f8e9fc30e3ee8342d649b4c6f858c39ceed71b",
    "size": 62922
   },
   {
    "path": "sw.js",
-   "sha256": "b33ae315c8e985c92c35eeeb471c59d84ab166777c5b444448de536b8d94f743",
-   "size": 3811
+   "sha256": "69b670af0533ad509aad53e5f66fcc19b42f70ce1e8c056727458a7dc8d31e49",
+   "size": 3784
   },
   {
    "path": "techniques/accueil-urgences-1.jpg",
@@ -1995,6 +2015,11 @@
    "path": "trauma/t-14.jpg",
    "sha256": "aa1cfbe0781e24f73171f4c2536d029bbeb1d5d3ad782cd30f680537a5e49115",
    "size": 55039
+  },
+  {
+   "path": "versions.css",
+   "sha256": "f62f19e8a343f31b4ff55e50f694ac34a7876fc839833f3e4d425812102945fd",
+   "size": 825
   }
  ]
 }
