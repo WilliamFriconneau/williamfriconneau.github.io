@@ -1,5 +1,5 @@
 {
- "version": "fc3f90eba01d75b5",
+ "version": "3829bd55c8494928",
  "files": [
   {
    "path": "app.webmanifest",
@@ -808,8 +808,8 @@
   },
   {
    "path": "index.html",
-   "sha256": "e3e813c51a1874198c5a4651280e4c70ab0345b1ade456077240ac0711ba8164",
-   "size": 2008
+   "sha256": "2526912e7fdfe6aed91fec01db3d8ae4c133d6e1613538a15faa162c45ad08d7",
+   "size": 2010
   },
   {
    "path": "mode.js",

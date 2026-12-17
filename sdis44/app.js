@@ -1,6 +1,24 @@
 (() => {
   const app = document.querySelector("#app");
   const docs = window.SDIS_DOCUMENTS;
+  const theme = document.querySelector("#theme");
+  const themes = ["auto", "light", "dark"];
+  const icones = { auto: "◐", light: "☀", dark: "☾" };
+  const noms = { auto: "celui du système", light: "clair", dark: "sombre" };
+  let choixTheme = "auto";
+  try { choixTheme = localStorage.getItem("pisu-theme") || "auto"; } catch (_) {}
+  if (!themes.includes(choixTheme)) choixTheme = "auto";
+  function afficherTheme() {
+    document.documentElement.dataset.theme = choixTheme;
+    theme.textContent = icones[choixTheme];
+    theme.setAttribute("aria-label", `Thème : ${noms[choixTheme]}. Toucher pour changer.`);
+  }
+  theme.onclick = () => {
+    choixTheme = themes[(themes.indexOf(choixTheme) + 1) % themes.length];
+    try { localStorage.setItem("pisu-theme", choixTheme); } catch (_) {}
+    afficherTheme();
+  };
+  afficherTheme();
   const types = { p: "Protocoles", med: "Médicaments", t: "Fiches techniques" };
   const labels = { fiche: "Fiche", logi: "Logigramme", protocole: "Protocole" };
   const ajouter = (parent, tag, texte, attrs = {}) => {
