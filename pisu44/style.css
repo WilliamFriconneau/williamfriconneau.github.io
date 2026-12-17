@@ -126,7 +126,7 @@ a.carte:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.12)}
 .etape-carte .tx{font-size:17px;font-weight:650;margin-top:4px}
 .etape-carte .tx sup.m{font-size:.7em;font-weight:900;color:var(--e-retour)}
 .choix-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-button.b{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--ink);
+button.b,a.mode-bascule{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--ink);
   border-radius:8px;padding:8px 14px;cursor:pointer}
 button.b:disabled{opacity:.45;cursor:default}
 button.b.oui{background:#2e7d32;color:#fff;border-color:#1b5e20}

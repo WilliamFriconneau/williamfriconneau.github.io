@@ -2,43 +2,45 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PISU 44 · Choisir une version</title>
-<link rel="manifest" href="app.webmanifest">
-<link rel="stylesheet" href="versions.css">
-<script src="choix.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#a8191a">
+<title>PISU 44 enrichie</title>
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PISU 44">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="poche.css">
+<link rel="stylesheet" href="retour.css">
+<link rel="stylesheet" href="admin.css">
 </head>
 <body>
-<main>
-<h1>Choisir une version de PISU 44</h1>
-<div class="versions">
-<section>
-<h2>SDIS 44 – original 2024</h2>
-<p>Pages originales du carnet 2024 et documents techniques du SDIS.</p>
-<a href="../sdis44/" aria-label="Ouvrir SDIS 44 – original 2024">Ouvrir</a>
-</section>
-<section>
-<h2>PISU 44 enrichie</h2>
-<p>Version enrichie, avec les ajouts de la version actuelle et les évolutions suivantes.</p>
-<ul>
-<li>Âge en mois sous 36 mois et alerte âge–poids à confirmer avant le calcul.</li>
-<li>Posologies issues des lignes des fiches médicament, affichées à côté du texte de référence.</li>
-<li>Fiche du protocole en premier, également disponible dans un volet replié du logigramme.</li>
-</ul>
-<a href="../pisu44new/" aria-label="Ouvrir PISU 44 enrichie">Ouvrir</a>
-</section>
-<section>
-<h2>PISU 44 actuelle</h2>
-<p>Application actuelle au format poche.</p>
-<ul>
-<li>Barre victime, doses et volumes personnalisés, constantes et scores.</li>
-<li>Bandeau, reprise et journal d’intervention, aide au bilan et suivi des injections.</li>
-<li>Animations de préparation et de matériel, photos et vidéos de présentation.</li>
-<li>Aide-mémoire, mémo traumato, gestes infirmiers, errata et notes de version.</li>
-</ul>
-<a href="actuelle.html" aria-label="Ouvrir PISU 44 actuelle">Ouvrir</a>
-</section>
-</div>
-</main>
+<header class="barre">
+  <a id="accueil" class="b rond" href="#/" aria-label="Retour au sommaire" hidden>◀</a>
+  <a class="marque" href="#/"><img src="images/logo_sdis44.png" alt="SDIS 44"><span>PISU 44 enrichie</span></a>
+  <label class="champ"><span aria-hidden="true">⌕</span><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Chercher" aria-label="Chercher dans le carnet"></label>
+  <button class="b rond" id="theme" type="button">◐</button>
+  <a class="mode-bascule b rond" href="../sdis44/" data-mode="sdis44" aria-label="Passer à l’original SDIS" title="Édition enrichie · Passer à l’édition stricte 2024"><span class="mode-icone mode-icone-enrichie" aria-hidden="true"></span></a>
+  <ul id="res" class="res" hidden aria-label="Résultats"></ul>
+</header>
+<p class="mode-message" role="status" hidden></p>
+<main id="app"></main>
+<script src="data/pages.js"></script>
+<script src="data/medicaments.js"></script>
+<script src="data/errata.js"></script>
+<script src="data/images.js"></script>
+<script src="data/boucles.js"></script>
+<script src="data/doses.js"></script>
+<script src="preparations/index.js"></script>
+<script src="techniques/index.js"></script>
+<script src="data/competences.js"></script>
+<script src="data/memos.js"></script>
+<script src="data/trauma.js"></script>
+<script src="data/versions.js"></script>
+<script src="data/original.js"></script>
+<script src="poche.js"></script>
+<script src="admin.js"></script>
+<script src="retour.js"></script>
+<script src="mode.js"></script>
 </body>
 </html>

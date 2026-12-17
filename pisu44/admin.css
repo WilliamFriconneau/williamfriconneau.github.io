@@ -1,0 +1,396 @@
+/* Mode édition locale (admin) — PISU 44 / PISU 44 enrichie uniquement (jamais sdis44) */
+.adm-marqueur {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border: 1.5px solid var(--warn-line);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.res .adm-marqueur {
+  margin-left: 6px;
+}
+
+.adm-garde {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border: 2px solid var(--warn-line);
+}
+.adm-garde-txt {
+  flex: 1 1 210px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.adm-garde-txt b {
+  display: block;
+  font-size: 14.5px;
+}
+.adm-garde .b {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-weight: 800;
+  border-radius: 10px;
+  border: 1.5px solid var(--warn-line);
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.adm-dose-garde,
+.posologie.posologie-modifiee {
+  display: block;
+  padding: 8px 10px;
+  margin: 0 0 8px;
+  border-radius: 10px;
+  background: var(--warn-bg) !important;
+  color: var(--warn-ink) !important;
+  border: 1.5px dashed var(--warn-line) !important;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+/* Barre d'outils admin quand la session est déverrouillée */
+.adm-barre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--inf-bg);
+  border: 1.5px solid var(--inf-line);
+}
+.adm-barre-etat {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-right: auto;
+  padding: 0 4px;
+}
+.adm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+.adm-btn.primaire {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.adm-btn.danger {
+  background: var(--dan-bg);
+  border-color: var(--dan-line);
+  color: var(--ink);
+}
+.adm-btn.petit-btn {
+  min-height: 40px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+/* Cartes et formulaires de l'espace Admin et de l'éditeur */
+.adm-carte {
+  background: var(--panel);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  margin: 0 0 14px;
+}
+.adm-carte h2 {
+  font-size: 17px;
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+.adm-carte h3 {
+  font-size: 15px;
+  margin: 12px 0 6px;
+  color: var(--ink);
+}
+.adm-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.adm-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 10px;
+  min-width: 0;
+}
+.adm-champ label,
+.adm-label {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--muted);
+}
+.adm-champ input[type="text"],
+.adm-champ input[type="password"],
+.adm-champ select,
+.adm-champ textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.adm-champ textarea {
+  min-height: 84px;
+  resize: vertical;
+  line-height: 1.4;
+}
+.adm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.adm-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--soft);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.adm-check input {
+  width: 18px;
+  height: 18px;
+}
+
+/* Styles personnalisés des nœuds et type Widget */
+.lg-n.k-widget {
+  background: var(--inf-bg);
+  border: 2px solid var(--inf-line);
+  color: var(--ink);
+  border-radius: 14px;
+}
+.lg-n.k-fin {
+  background: var(--inf-bg);
+  border: 2px solid var(--inf-line);
+  color: var(--ink);
+  border-radius: 18px;
+}
+.lg-n.style-perso {
+  background: var(--np-bg, var(--panel)) !important;
+  border-color: var(--np-bd, var(--line)) !important;
+  color: var(--np-fg, var(--ink)) !important;
+}
+.lg-nw.lg-orphelin > .lg-n {
+  outline: 2px dashed var(--warn-line);
+  outline-offset: 2px;
+}
+.inf-b.inf-perso .inf-src {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border: 1px solid var(--warn-line);
+}
+
+/* Éditeur de logigramme et de blocs de page */
+.adm-editeur {
+  border: 2px solid var(--inf-line);
+  border-radius: 14px;
+  padding: 12px;
+  margin: 8px 0 16px;
+  background: var(--panel);
+}
+.adm-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.adm-noeud-item,
+.adm-bloc-item {
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  margin: 0 0 10px;
+  background: var(--soft);
+}
+.adm-noeud-item.selectionne {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px rgb(168 25 26 / 0.2);
+}
+.adm-item-tete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.adm-item-titre {
+  font-weight: 800;
+  font-size: 14.5px;
+  min-width: 0;
+  word-break: break-word;
+}
+.adm-item-outils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.adm-lien-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 6px;
+  margin: 0 0 6px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.adm-lien-ligne input[type="text"] {
+  flex: 1 1 110px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--ink);
+}
+.adm-lien-ligne select {
+  flex: 2 1 150px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--ink);
+}
+.adm-pastilles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.adm-pastille-coul {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.adm-pastille-coul[aria-pressed="true"] {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+.adm-table-ed {
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 6px 0;
+}
+.adm-table-ed table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.adm-table-ed td,
+.adm-table-ed th {
+  border: 1px solid var(--line);
+  padding: 4px;
+  min-width: 90px;
+}
+.adm-table-ed input {
+  width: 100%;
+  min-height: 38px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  padding: 4px;
+}
+.adm-noeud-barre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed currentColor;
+}
+.adm-noeud-barre button {
+  min-height: 38px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid currentColor;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.adm-hist-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.adm-erreur {
+  color: var(--dan-line);
+  font-weight: 750;
+  font-size: 14px;
+  margin: 6px 0;
+}
+.adm-apercu-img {
+  max-width: 180px;
+  max-height: 140px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  display: block;
+  margin: 6px 0;
+}

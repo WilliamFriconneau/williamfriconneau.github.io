@@ -1,15 +1,10 @@
 {
- "version": "06cc2cfa5fe5456a",
+ "version": "05eb9591ba9fd800",
  "files": [
   {
-   "path": "app.js",
-   "sha256": "f9903d2616293ea9943aa484e27c8a61a82cb37a8b985f221ba23c9989c866ef",
-   "size": 5179
-  },
-  {
    "path": "app.webmanifest",
-   "sha256": "9ccc59216cdd3b9d904b3b94c3c3c5d7cb6e21fa0329eabd412333cda8246ea2",
-   "size": 708
+   "sha256": "3e2426f7412af3721cfc7520caf8a99e9e3bf98676d465f6fa6a283192b1b8ee",
+   "size": 689
   },
   {
    "path": "carnet/p-006.jpg",
@@ -587,9 +582,19 @@
    "size": 184739
   },
   {
-   "path": "data/documents.js",
-   "sha256": "389d184269a731ab85bba8eda07d0bfb4bfca084c822968554291b753e00c514",
-   "size": 236729
+   "path": "data/medicaments.js",
+   "sha256": "699d9da075612cc34a9ecf32bb31bf25b6fc15c62ede27e8d3603e4e41a8a17a",
+   "size": 50390
+  },
+  {
+   "path": "data/original.js",
+   "sha256": "96b0209c6af5d043450560a2fa3880aecdce2e05e04a0fcd38e6de9d771e3c9b",
+   "size": 6477
+  },
+  {
+   "path": "data/pages.js",
+   "sha256": "57187a30b3029ff942214e58544d83aea5e90698dc0556cd4b155f63a5c20d68",
+   "size": 342367
   },
   {
    "path": "icones/icone-180.png",
@@ -607,14 +612,84 @@
    "size": 9145
   },
   {
+   "path": "images/carnet/echelle-visages.jpg",
+   "sha256": "ea6d2c2f8e493142dadd0fd4010613c61b9c909355081c5efcb79277996f0174",
+   "size": 10465
+  },
+  {
+   "path": "images/carnet/legende-logigrammes.jpg",
+   "sha256": "4eb73076eadf5a604bddba0b5e6cde61cd1fe4e3424d9e8d933afcb95c13213d",
+   "size": 41621
+  },
+  {
+   "path": "images/carnet/lund-browder.jpg",
+   "sha256": "349cef7ca8361124e00c850e37dc2bd4460ced5122dab3b3b5d072920048b904",
+   "size": 31097
+  },
+  {
+   "path": "images/carnet/purpura.jpg",
+   "sha256": "3a7f9bb972debf6be21bd6e14b799a74ecbce4cf1c3aa4f4d7fc16c51bc21aa6",
+   "size": 16750
+  },
+  {
+   "path": "images/carnet/wallace.jpg",
+   "sha256": "5caaf99736f3d44f33c129f088bedc481c240fc3cccd56d6fb4af30cc082de85",
+   "size": 28837
+  },
+  {
+   "path": "images/icones/actes-secouristes.png",
+   "sha256": "c05fdd0bd2be979b7cb35703b91ef19118c495b075b3fa344e4727b2b85e6aac",
+   "size": 12396
+  },
+  {
+   "path": "images/icones/appel15.svg",
+   "sha256": "20fbe17a2075fe83d70556212b3c63020ffc88641fad123b553a47811d745e10",
+   "size": 9173
+  },
+  {
+   "path": "images/icones/bilan.png",
+   "sha256": "2a2460d675442f57df671fa0b625f0ecc154abc54a06a845e72733f8b6e942fb",
+   "size": 6310
+  },
+  {
+   "path": "images/icones/exclusion.png",
+   "sha256": "b20a04f15c2e786af6e1323029cc255277757db7c6367b9e12b5da2941e322b6",
+   "size": 14201
+  },
+  {
+   "path": "images/icones/inclusion.png",
+   "sha256": "3813e7440d20a1b01e8ffc22c3869167a6ff63656297ba781fe7d592b34e5229",
+   "size": 10628
+  },
+  {
+   "path": "images/icones/modalite.png",
+   "sha256": "c627749981a1f617589bf251359e8b8e3dd9ddefad996cfff7347c32f5596865",
+   "size": 8877
+  },
+  {
+   "path": "images/logo_sdis44.png",
+   "sha256": "405e014715d0ecdcee31c2a576073367a82741e3d66e176fb797c3a25d2963b5",
+   "size": 8551
+  },
+  {
    "path": "index.html",
-   "sha256": "ee9bedc209bc33e86659daebbabf1339b99d133cff4ee9378955b1a4a59501df",
-   "size": 1131
+   "sha256": "ba1baca4e81cc098568e6e3fe2f811a9580a9a3bf77a662622c5c9af0dc88e19",
+   "size": 1767
   },
   {
    "path": "mode.js",
-   "sha256": "b19d77ce6bc5c6140891e83f5e1c0748d9f2a2de2b4055e80b3ea992a04d0cd0",
-   "size": 4224
+   "sha256": "25aae7a733ff91f88f824883455decedf41d8ec0d0282fe7755e36a3639cbe19",
+   "size": 4302
+  },
+  {
+   "path": "poche.css",
+   "sha256": "45b4213baddd8113290e919423af714013e6899c8d87a204c2ecd187f47d96f9",
+   "size": 45788
+  },
+  {
+   "path": "poche.js",
+   "sha256": "987720b2a74683ff700e58f8e957c2807cc243903d442c717991d1a791b7ba64",
+   "size": 38225
   },
   {
    "path": "retour.css",
@@ -628,8 +703,8 @@
   },
   {
    "path": "style.css",
-   "sha256": "d34844a9c2a40c082a64395a49096523b787eddc3e1fa35d2673c8615658b566",
-   "size": 2097
+   "sha256": "d47ba959fe214e5ae9de95b150210e26e8f597d34ff75af5550bd50b60998956",
+   "size": 62937
   },
   {
    "path": "sw.js",
@@ -1120,6 +1195,11 @@
    "path": "techniques/hyperthermie-2.jpg",
    "sha256": "9ab56abd28c8f42499fb5283904a79b8f9a54038a2306faa6bbc58b553cadd88",
    "size": 78888
+  },
+  {
+   "path": "techniques/index.js",
+   "sha256": "d668f4174edbf5f0174e4503a80ccf900058c89e8610532b5e24e1dd2fed9585",
+   "size": 298764
   },
   {
    "path": "techniques/ivresse-1.jpg",

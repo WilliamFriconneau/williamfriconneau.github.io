@@ -2,28 +2,33 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#a8191a">
-<title>SDIS 44 – original 2024</title>
-<link rel="manifest" href="app.webmanifest">
+<title>SDIS 44 – stricte 2024</title>
 <link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SDIS 44">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="poche.css">
 <link rel="stylesheet" href="retour.css">
 </head>
 <body>
-<header>
-<a href="#/">SDIS 44 – original 2024</a>
-<div class="outils">
-<button id="theme" type="button">◐</button>
-<a class="mode-bascule b rond" href="../pisu44new/" data-mode="pisu44new" aria-label="Passer à l’enrichie" title="Édition originale SDIS · Passer à l’enrichie"><span class="mode-icone mode-icone-originale" aria-hidden="true"></span></a>
-<a class="choix-edition" href="../pisu44/">Versions</a>
-</div>
+<header class="barre">
+  <a id="accueil" class="b rond" href="#/" aria-label="Retour au sommaire" hidden>◀</a>
+  <a class="marque" href="#/"><img src="images/logo_sdis44.png" alt="SDIS 44"><span>SDIS 44 – stricte 2024</span></a>
+  <label class="champ"><span aria-hidden="true">⌕</span><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Chercher" aria-label="Chercher dans le carnet"></label>
+  <button class="b rond" id="theme" type="button">◐</button>
+  <a class="mode-bascule b rond" href="../pisu44/" data-mode="pisu44" aria-label="Passer à l’enrichie" title="SDIS 44 – stricte 2024 · Passer à l’édition enrichie"><span class="mode-icone mode-icone-originale" aria-hidden="true"></span></a>
+  <ul id="res" class="res" hidden aria-label="Résultats"></ul>
 </header>
 <p class="mode-message" role="status" hidden></p>
 <main id="app"></main>
-<script src="data/documents.js"></script>
-<script src="app.js"></script>
+<script src="data/pages.js"></script>
+<script src="data/medicaments.js"></script>
+<script src="data/original.js"></script>
+<script src="techniques/index.js"></script>
+<script src="poche.js"></script>
 <script src="retour.js"></script>
 <script src="mode.js"></script>
 </body>

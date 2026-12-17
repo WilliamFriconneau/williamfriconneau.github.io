@@ -3,13 +3,20 @@
 (() => {
   const P = window.PISU_PAGES || {}, M = window.PISU_MEDS || {}, ER = window.PISU_ERRATA || { corrections: [], incoherences: [] };
   const IMG = window.PISU_IMAGES || {}, BOU = window.PISU_BOUCLES || {};
+  const T = window.PISU_TECH || { cats: [], fiches: [] };
+  const TECH = Object.fromEntries(T.fiches.map(f => [f.id, f]));
+  const cloner = x => JSON.parse(JSON.stringify(x));
+  const ORIG_P = cloner(P), ORIG_M = cloner(M), ORIG_TECH = cloner(T.fiches);
+  const MODIFIES = new Map();
+  const estModifie = id => MODIFIES.has(id);
+  const badgeModifie = id => estModifie(id) ? ' <span class="adm-marqueur">modifié, non validé SDIS</span>' : "";
   const app = document.getElementById("app");
   const $ = (s, r = document) => r.querySelector(s);
   const h = (tag, attrs = {}, html) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (html !== undefined) e.innerHTML = html; return e; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-  const classeCode = c => /SSO$/.test(c) ? "sso" : /AT$/.test(c) ? "at" : /E$/.test(c) ? "e" : /^M/.test(c) ? "med" : /A$/.test(c) ? "a" : "gen";
-  const estGen = c => /^(GEN|ANNEXE|BIBLIO|00)/.test(c);
+  const classeCode = c => (P[c]?.groupe === "Soutien sanitaire opérationnel" || /SSO$/i.test(c)) ? "sso" : (P[c]?.groupe === "Actes de télémédecine" || /AT$/i.test(c)) ? "at" : (P[c]?.groupe === "Enfant < 15 ans" || /E$/i.test(c)) ? "e" : /^M\d/i.test(c) ? "med" : (P[c]?.groupe === "Adulte et enfant ≥ 15 ans" || /A$/i.test(c)) ? "a" : "gen";
+  const estGen = c => /^(GEN|ANNEXE|BIBLIO|00)/.test(c) || P[c]?.groupe === "Généralités et annexes";
   const paire = c => { const m = /^([1-9])([AE])$/.exec(c); return m ? m[1] + (m[2] === "A" ? "E" : "A") : null; };
   const PROTO_AT = ["1AT", "2AT"], PROTO_SSO = ["1SSO", "2SSO", "3SSO", "4SSO", "5SSO"];
   const ORDRE_GEN = ["00-preface", "GEN-explications-pisu", "GEN-explications-logigrammes", "GEN-marche-generale", "ANNEXE-bilan-circonstanciel", "ANNEXE-bilan-primaire", "ANNEXE-bilan-secondaire-glasgow", "ANNEXE-constantes-apgar-malinas", "GEN-acronymes", "BIBLIO"];
@@ -43,7 +50,7 @@
   const KIND = {
     titre: ["Départ", "titre"], question: ["Décision", "question"], medicament: ["Médicament", "medicament"],
     action: ["Action", "action"], appel: ["Appel CRRA 15", "appel"], orientation: ["Orientation", "orientation"],
-    renvoi: ["Renvoi", "renvoi"], fin: ["Fin du logigramme", "fin"],
+    renvoi: ["Renvoi", "renvoi"], fin: ["Fin du logigramme", "fin"], widget: ["Widget / Info", "widget"],
   };
   const estQuinze = n => n.k === "appel" && /^\s*(☎\s*)?15\s*$/.test(n.txt);
   const PICTO15 = '<img class="picto15" src="images/icones/appel15.svg" alt="Appel CRRA 15">';
@@ -53,13 +60,14 @@
   const premiereLigne = n => estQuinze(n) ? "Appel CRRA 15" : (n.txt || "").split("\n")[0].trim().slice(0, 90);
   // cibles d'un nœud : fiches médicament et protocoles cités
   function cibles(n) {
-    const t = (n.meds || []).filter(m => M[m]).map(m => {
-      const d = M[m];
-      return { href: `#/med/${m}`, lab: `Fiche ${m} · ${esc(d.spe || d.dci)}` };
-    });
-    if (/PISU|PSSO|Appliquer/i.test(n.txt))
-      [...new Set((n.txt.match(/\b([1-9] ?[AE]|[12] ?AT|[1-5] ?SSO)\b/g) || []).map(c => c.replace(" ", "")))].filter(c => P[c])
-        .forEach(c => t.push({ href: `#/p/${c}`, lab: `Ouvrir le ${c}` }));
+    const t = [], vus = new Set();
+    const aj = (href, lab) => { if (!vus.has(href)) { vus.add(href); t.push({ href, lab }); } };
+    (n.meds || []).filter(m => M[m]).forEach(m => { const d = M[m]; aj(`#/med/${m}`, `Fiche ${m} · ${esc(d.spe || d.dci)}`); });
+    (n.liensProtos || []).filter(c => P[c]).forEach(c => aj(`#/p/${c}`, `Ouvrir le ${esc(c)}`));
+    (n.liensTechs || []).filter(id => TECH[id]).forEach(id => aj(`#/t/${id}`, `Technique · ${esc(TECH[id].titre)}`));
+    if (/PISU|PSSO|Appliquer/i.test(n.txt || ""))
+      [...new Set(((n.txt || "").match(/\b([1-9] ?[AE]|[12] ?AT|[1-5] ?SSO)\b/g) || []).map(c => c.replace(" ", "")))].filter(c => P[c])
+        .forEach(c => aj(`#/p/${c}`, `Ouvrir le ${c}`));
     return t;
   }
   // ------------------------------------------------------------- infos d'un nœud : ce que disent la fiche, le protocole, les points à confirmer
@@ -102,9 +110,10 @@
     return (BLOCS[code] = out);
   }
   function infosNoeud(code, n) {
-    if (n.k === "titre") return "";
-    const nm = mots(n.txt.replace(/M\d+/g, ""));
-    if (!nm.size && !(n.meds || []).length && !(BOU[code] || {})[n.id]) return "";
+    const perso = n.infoBulle ? `<div class="inf-b inf-perso"><span class="inf-src">Widget · modifié, non validé SDIS</span>${esc(n.infoBulle).replace(/\n/g, "<br>")}</div>` : "";
+    if (n.k === "titre") return perso;
+    const nm = mots((n.txt || "").replace(/M\d+/g, ""));
+    if (!perso && !nm.size && !(n.meds || []).length && !(BOU[code] || {})[n.id]) return "";
     const score = m => [...nm].filter(w => m.has(w)).length;
     const vus = new Set();
     const choisis = blocs(code).map(b => ({ b, s: score(b.m) })).filter(x => x.s >= Math.min(2, nm.size))
@@ -113,11 +122,12 @@
     const bo = (BOU[code] || {})[n.id];
     if (bo) html = `<div class="inf-b"><span class="inf-src">Répétition</span>${esc(bo.rythme)}. Arrêt : ${esc(bo.arret)}</div>` + html;
     (n.meds || []).forEach(m => { const v = videoPour(m, code); if (v) html += videoHtml(v); });
-    return html;
+    return perso + html;
   }
   function structure(L) {
+    if (!L || !Array.isArray(L.nodes) || !L.nodes.length) return [];
     const out = {};
-    L.edges.forEach(e => (out[e.s] = out[e.s] || []).push(e));
+    (L.edges || []).forEach(e => (out[e.s] = out[e.s] || []).push(e));
     const R = {};
     const reach = id => { if (R[id]) return R[id]; const d = { [id]: 0 }, q = [id]; while (q.length) { const u = q.shift(); (out[u] || []).forEach(e => { if (!(e.t in d)) { d[e.t] = d[u] + 1; q.push(e.t); } }); } return (R[id] = d); };
     const fait = new Set();
@@ -144,7 +154,11 @@
       }
       return items;
     }
-    return suite(L.start, new Set());
+    const depart = L.start && L.nodes.some(n => n.id === L.start) ? L.start : L.nodes[0].id;
+    const res = suite(depart, new Set());
+    const notesSet = new Set(L.notes || []);
+    L.nodes.forEach(n => { if (!fait.has(n.id) && !notesSet.has(n.id)) res.push({ t: "n", id: n.id, orphelin: true }); });
+    return res;
   }
   // colonnes à glisser : l'onglet suit la colonne à l'écran, la hauteur suit la colonne affichée
   function carrousel(choix, ong, sp) {
@@ -181,27 +195,40 @@
   }
   // ------------------------------------------------------------- la victime : poids et âge, pour toute l'intervention (effacés à la fermeture)
   const DOSES = window.PISU_DOSES || {}, PROD = window.PISU_PROD || {};
-  const VIC_CLE = "pisu44-victime";
-  // ------------------------------------------------------------- intervention en cours : victime, journal horodaté, dernier endroit
+    // ------------------------------------------------------------- intervention en cours : victime, journal horodaté, dernier endroit
   // gardée même si l'app est fermée ou le téléphone mis en veille (interruptions), effacée après 6 h ou par « Nouvelle victime »
-  const INT_CLE = "pisu44-intervention", DUREE_MAX = 6 * 3600e3;
-  const INT = (() => { try { const x = JSON.parse(localStorage.getItem(INT_CLE) || "null"); if (x && Date.now() - x.maj < DUREE_MAX) return x; } catch (e) {} return { vic: {}, evts: [], debut: null, maj: 0, ou: null }; })();
+  const INT_CLE = "pisu44-intervention", INT_CLE_ALT = "pisu44new-intervention", DUREE_MAX = 6 * 3600e3;
+  const INT = (() => { try { const x = JSON.parse(localStorage.getItem(INT_CLE) || localStorage.getItem(INT_CLE_ALT) || "null"); if (x && Date.now() - x.maj < DUREE_MAX) return x; } catch (e) {} return { vic: {}, evts: [], debut: null, maj: 0, ou: null }; })();
   const vic = INT.vic;
-  const sauverInt = () => { INT.maj = Date.now(); try { localStorage.setItem(INT_CLE, JSON.stringify(INT)); } catch (e) {} majBandeauInt(); };
+  const sauverInt = () => { INT.maj = Date.now(); try { const j = JSON.stringify(INT); localStorage.setItem(INT_CLE, j); localStorage.setItem(INT_CLE_ALT, j); } catch (e) {} majBandeauInt(); };
   const enCours = () => !!(INT.debut || INT.evts.length || vic.poids != null || vic.age != null);
-  const majApresVic = () => { document.querySelectorAll("[data-dose]").forEach(majDose); document.querySelectorAll(".lg-info:not([hidden]) .saed, .lg-cote .saed").forEach(majSaed); majPerf(); majCrit(); majBarre(); document.querySelectorAll("[data-tl]").forEach(majTL); };
+  const majApresVic = () => { document.querySelectorAll("[data-dose]").forEach(majDose); document.querySelectorAll(".lg-info:not([hidden]) .saed, .lg-cote .saed").forEach(majSaed); majPerf(); majBarre(); document.querySelectorAll("[data-posologie]").forEach(majPosologie); document.querySelectorAll("[data-tl]").forEach(majTL); };
   // au-delà de 6 h sans activité, l'intervention est périmée, même si l'app est restée ouverte en arrière-plan
   const perimee = () => { if (enCours() && INT.maj && Date.now() - INT.maj > DUREE_MAX) { nouvelleIntervention(); return true; } return false; };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && perimee()) route(); });
-  const garderVic = () => { if (!INT.debut) INT.debut = Date.now(); sauverInt(); document.querySelectorAll("[data-dose]").forEach(majDose); document.querySelectorAll(".lg-info:not([hidden]) .saed, .lg-cote .saed").forEach(majSaed); majPerf(); majCrit(); majBarre(); document.querySelectorAll("[data-tl]").forEach(majTL); };
-  const majPerf = () => document.querySelectorAll("[data-perf]").forEach(el => { const L = P[el.closest("[data-code]")?.dataset.code]?.logi; const n = L && L.nodes.find(x => x.id === el.dataset.perf); if (n) el.innerHTML = perfusions(n); });
+  const garderVic = () => { if (!INT.debut) INT.debut = Date.now(); sauverInt(); majApresVic(); };
+  const majPerf = () => document.querySelectorAll("[data-perf]").forEach(el => { const cd = el.closest("[data-code]")?.dataset.code, L = P[cd]?.logi; const n = L && L.nodes.find(x => x.id === el.dataset.perf); if (n) el.innerHTML = perfusions(n, cd); });
   const heure = t => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const evtsDe = (code, id, j) => INT.evts.filter(e => e.code === code && e.id === id && (j == null || e.j === j));
   function noter(code, id, j, txt) { if (!INT.debut) INT.debut = Date.now(); INT.evts.push({ t: Date.now(), code, id, j, txt }); sauverInt(); }
-  function nouvelleIntervention() { Object.keys(vic).forEach(k => delete vic[k]); INT.evts = []; INT.debut = null; INT.ou = null; INT.retires = []; try { localStorage.removeItem(INT_CLE); } catch (e) {} majBandeauInt(); }
+  function nouvelleIntervention() { poidsConfirme = false; Object.keys(vic).forEach(k => delete vic[k]); INT.evts = []; INT.debut = null; INT.ou = null; INT.retires = []; try { localStorage.removeItem(INT_CLE); localStorage.removeItem(INT_CLE_ALT); } catch (e) {} majBandeauInt(); }
   // intervalle de répétition du PISU (« toutes les 4 min ») pour ce nœud, en millisecondes
   const intervalle = (code, id) => { const b = (BOU[code] || {})[id]; const m = b && /(\d+)\s*min/.exec(b.rythme); return m ? +m[1] * 60e3 : null; };
   const nb = x => (Math.round(x * 100) / 100).toString().replace(".", ",");
+  const uniteAge = a => a < 3 ? "mois" : "ans";
+  const valeurAge = (a, u) => u === "mois" ? Math.floor(a * 12 + 1e-8) : a;
+  const ageTexte = a => `${nb(valeurAge(a, uniteAge(a)))} ${uniteAge(a)}`;
+  // Un cran par mois jusqu'à 3 ans, puis un cran par année.
+  const cranAge = a => a < 3 ? Math.round(a * 12) : Math.round(a) + 33;
+  const ageDuCran = n => n < 36 ? n / 12 : n - 33;
+  let poidsConfirme = false;
+  function poidsAConfirmer() {
+    const { age, poids } = vic;
+    if (poidsConfirme || age == null || poids == null || age < 3 / 12 || age >= 13) return false;
+    const repere = age < 1 ? age * 6 + 4 : age < 6 ? 2 * (age + 4) : 3 * age + 7;
+    return poids < 0.6 * repere || poids > 1.6 * repere;
+  }
+  const POIDS_A_VERIFIER = "Vérifier le poids ou l’âge avant le calcul.";
   function reglettes(code) {
     const enf = /E$/.test(code), med = /^M\d/.test(code);
     const z = h("div", { class: "vic", role: "group", "aria-label": "La victime" });
@@ -209,21 +236,34 @@
       const d = h("div", { class: "vic-l" });
       d.innerHTML = `<label for="vic-${cle}">${lab}</label><button type="button" class="vic-m" aria-label="${lab} moins">−</button><input id="vic-${cle}" type="range" min="${min}" max="${max}" step="${pas}" value="${vic[cle] ?? defaut}"><button type="button" class="vic-p" aria-label="${lab} plus">+</button><output>${vic[cle] != null ? nb(vic[cle]) + " " + unite : "—"}</output>`;
       const r = $("input", d), o = $("output", d);
-      const poser = v => { v = Math.min(max, Math.max(min, Math.round(v / pas) * pas)); vic[cle] = v; r.value = v; o.textContent = nb(v) + " " + unite; z.classList.add("rempli"); garderVic(); };
+      const poser = v => { v = Math.min(max, Math.max(min, Math.round(v / pas) * pas)); poserVic(cle, v); r.value = v; o.textContent = nb(v) + " " + unite; z.classList.add("rempli"); };
       r.addEventListener("input", () => poser(+r.value));
       $(".vic-m", d).onclick = () => poser((vic[cle] ?? +r.value) - pas);
       $(".vic-p", d).onclick = () => poser((vic[cle] ?? +r.value) + pas);
       return d;
     };
     z.appendChild(ligne("poids", "Poids", enf || med ? 2 : 30, enf ? 80 : 160, enf || med ? 0.5 : 1, "kg", enf ? 20 : 70));
-    z.appendChild(ligne("age", "Âge", 0, enf ? 15 : 110, 1, "ans", enf ? 6 : 50));
+    const age = h("div", { class: "vic-l" });
+    age.innerHTML = `<label for="reg-age">Âge</label><button type="button" class="vic-m" aria-label="Âge moins">−</button><input id="reg-age" type="range" min="0" max="${enf ? 48 : 143}" value="${cranAge(vic.age ?? (enf ? 6 : 50))}"><button type="button" class="vic-p" aria-label="Âge plus">+</button><output></output>`;
+    const rAge = $("input", age), oAge = $("output", age);
+    const majAge = () => {
+      oAge.textContent = vic.age == null ? "—" : ageTexte(vic.age);
+      rAge.setAttribute("aria-valuetext", oAge.textContent);
+      if (vic.age != null) rAge.value = cranAge(vic.age);
+    };
+    const reglerAge = n => { poserVic("age", ageDuCran(Math.max(0, Math.min(+rAge.max, n)))); majAge(); };
+    rAge.oninput = () => reglerAge(+rAge.value);
+    $(".vic-m", age).onclick = () => reglerAge(+rAge.value - 1);
+    $(".vic-p", age).onclick = () => reglerAge(+rAge.value + 1);
+    majAge();
+    z.appendChild(age);
     // âge pas encore saisi : on le demande d'abord, en un toucher (moins de 15 ans → protocole enfant)
     const m = /^([1-9])([AE])$/.exec(code);
     if (m && vic.age == null) {
       const q = h("div", { class: "vic-q" }, `<b>Âge de la victime ?</b>`);
       const bA = h("button", { type: "button", class: "b vic-qb" }, "15 ans et plus"), bE = h("button", { type: "button", class: "b vic-qb e" }, "Moins de 15 ans");
-      bA.onclick = () => { if (m[2] === "E") location.hash = `#/p/${m[1]}A/logi`; else { q.remove(); $("#vic-age", z)?.focus(); } };
-      bE.onclick = () => { if (m[2] === "A") location.hash = `#/p/${m[1]}E/logi`; else { q.remove(); $("#vic-age", z)?.focus(); } };
+      bA.onclick = () => { if (m[2] === "E") location.hash = `#/p/${m[1]}A/logi`; else { q.remove(); $("#reg-age", z)?.focus(); } };
+      bE.onclick = () => { if (m[2] === "A") location.hash = `#/p/${m[1]}E/logi`; else { q.remove(); $("#reg-age", z)?.focus(); } };
       q.append(bA, bE); z.prepend(q); z.classList.add("a-saisir");
     }
     const raz = h("button", { type: "button", class: "vic-raz" }, "Nouvelle victime");
@@ -235,7 +275,7 @@
     const verifierAge = () => {
       const a = vic.age, m = /^([1-9])([AE])$/.exec(code);
       al.hidden = !(m && a != null && ((m[2] === "E" && a >= 15) || (m[2] === "A" && a < 15)));
-      if (!al.hidden) al.innerHTML = `Victime de ${nb(a)} ans : ce protocole est pour ${m[2] === "E" ? "l'enfant de moins de 15 ans" : "l'adulte et l'enfant de 15 ans et plus"}. <a href="#/p/${m[1]}${m[2] === "E" ? "A" : "E"}">Ouvrir le ${m[1]}${m[2] === "E" ? "A" : "E"}</a>`;
+      if (!al.hidden) al.innerHTML = `Victime de ${ageTexte(a)} : ce protocole est pour ${m[2] === "E" ? "l'enfant de moins de 15 ans" : "l'adulte et l'enfant de 15 ans et plus"}. <a href="#/p/${m[1]}${m[2] === "E" ? "A" : "E"}">Ouvrir le ${m[1]}${m[2] === "E" ? "A" : "E"}</a>`;
     };
     verifierAge(); z.addEventListener("input", verifierAge); z.addEventListener("click", verifierAge);
     z.appendChild(al);
@@ -259,10 +299,119 @@
   const fmt = x => x < 10 ? +x.toPrecision(3) : r2(x);
   const nbf = x => String(fmt(x)).replace(".", ",");   // 3 chiffres significatifs sous 10 : 0,025 mg reste 0,025 mg
   const r2 = x => Math.round(x * 100) / 100;
+  // Lignes des fiches M utilisées par le protocole. Les valeurs d'une table
+  // sont lues dans la fiche elle-même, sans interpolation entre ses lignes.
+  const EXTRA_DOSES = {
+    "2E": { aer1: ["M19", "M5", "M17"], aer2: ["M19", "M5"], aer3: ["M19", "M5"] },
+    "3E": { b2: ["M2"] },
+    "4E": { aero: ["M19", "M3/aérosol"], dex: ["M11"], mp: ["M12"] },
+    "5E": { b1: ["M14"] },
+    "7E": { acrb: ["M10"], b1: ["M10"] },
+    "8A": { sulf: ["M18"] },
+    "8E": { para: ["M16/PO"], sulf: ["M18", "M16/PO"], chlor: ["M16/IV"] }
+  };
+  const TABLES_M = {};
+  const estTablePoids = t => Array.from(t.querySelectorAll("th")).some(c => c.textContent.trim() === "Poids (kg)");
+  function tablesMed(m) {
+    return TABLES_M[m] ??= [...h("div", {}, M[m].fiche).querySelectorAll("table")]
+      .filter(estTablePoids)
+      .map(t => [...t.tBodies].flatMap(b => [...b.rows].map(r => [...r.cells].map(c => c.textContent.trim()))));
+  }
+  function lignePoids(m, tables, poids) {
+    const lignes = tablesMed(m);
+    for (const [table, cote] of tables) {
+      const match = lignes[table]?.findIndex(r => r[cote] === String(poids));
+      if (match >= 0) return { table, ligne: match, dose: lignes[table][match][cote + 1], volume: lignes[table][match][cote + 2] };
+    }
+    return null;
+  }
+  function posologieFiche(ref, code) {
+    const [m, forme] = ref.split("/");
+    const { age, poids } = vic;
+    if (age == null || poidsAConfirmer()) return null;
+    const min = code && ageMin(code);
+    if ((min != null && age < min) || (/^[1-9]E$/.test(code) && age >= 15) ||
+        (/^[1-9]A$/.test(code) && age < 15)) return null;
+    const fixe = txt => ({ txt });
+    const exact = (tables, limite = poids) => {
+      const r = lignePoids(m, tables, limite);
+      // En protocole, ne pas reprendre un volume publié pour une autre dilution.
+      const doseSeule = code && (m === "M2" || m === "M12");
+      return r && { ...r, txt: `${r.dose} mg${doseSeule ? "" : ` · ${r.volume} ml`}` };
+    };
+    if (m === "M5") return code && poids == null ? null : fixe(age < 15 ? "0,25 mg/1 ml" : "0,5 mg/2 ml");
+    if (m === "M11") return age > 2.5 ? fixe("1 ampoule · 5 mg/1 ml") : null;
+    if (m === "M14") return age < 1 || age >= 15 ? null : fixe(age < 5 ? "5 mg (bleu)" : age < 10 ? "7,5 mg (mauve)" : "10 mg (orange)");
+    if (m === "M18" && age >= 15) return fixe(age < 75 ? "10 mg" : "5 mg");
+    if (m === "M19" && age >= 15) return fixe("5 mg/2,5 ml");
+    if (poids == null) return null;
+    if (m === "M3" && forme === "IVD" && age < 15) return exact([[0, 0], [0, 3]]);
+    if (m === "M3" && forme === "IM") return exact([[2, 0], [2, 3]], Math.min(poids, 50));
+    if (m === "M7" && age < 15) return poids >= 40 ? fixe("2 mg") : exact([[0, 0], [0, 3]]);
+    if (m === "M8" && age >= 1 && age < 15) return exact([[0, 0], [0, 3]], Math.min(poids, 30));
+    if (m === "M2" && age > 1 && age < 15) return exact([[0, 0]], Math.min(poids, 50));
+    if (m === "M3" && forme === "aérosol" && age < 15) return exact([[1, 0]], Math.min(poids, 50));
+    if (m === "M6" && age < 15) return exact([[0, 0]], Math.min(poids, 10));
+    if (m === "M10" && age < 15) return exact([[0, 0]]);
+    if (m === "M12" && age < 15) return exact([[0, 0]]);
+    if (m === "M16" && age >= 3 && age < 15) {
+      if (forme === "PO" && poids >= 11) return fixe(poids < 16 ? "200 mg" : poids < 27 ? "300 mg" : poids < 50 ? "500 mg" : "1 g");
+      // La fiche M16 imprime 435 mg et 46,5 ml à 31 kg, et diverge du 8E à partir de 50 kg.
+      if (forme === "IV" && poids !== 31 && poids >= 12 && poids < 50) return exact([[0, 0], [1, 0]], Math.min(poids, 33));
+    }
+    if (m === "M17" && age >= 2 && age < 15 && poids >= 10) {
+      const ligne = poids < 15 ? 0 : poids < 20 ? 1 : 2;
+      const [, dose, cp] = tablesMed(m)[0][ligne];
+      return { table: 0, ligne, txt: `${dose} mg · ${cp} comprimé${+cp.replace(",", ".") > 1 ? "s" : ""}` };
+    }
+    // La table M18 imprime deux fois 16 kg. La ligne à 13 mg est ambiguë.
+    if (m === "M18" && age >= 3 && age < 15 && poids !== 16 && poids !== 26) return exact([[0, 0], [1, 0]], Math.min(poids, 40));
+    if (m === "M19" && age < 15) return fixe(poids < 16 ? "2,5 mg/2,5 ml" : "5 mg/2,5 ml");
+    return null;
+  }
+  const REFS_MED = { M2: ["M2"], M3: ["M3/IVD", "M3/IM", "M3/aérosol"], M5: ["M5"], M6: ["M6"], M7: ["M7"], M8: ["M8"], M10: ["M10"], M11: ["M11"], M12: ["M12"],
+    M14: ["M14"], M16: ["M16/IV", "M16/PO"], M17: ["M17"], M18: ["M18"], M19: ["M19"] };
+  function estNoeudDoseIntact(code, nodeId) {
+    if (!ORIG_P[code]?.logi) return false;
+    if (!estModifie("p/" + code)) return true;
+    const cur = P[code]?.logi?.nodes?.find(x => x.id === nodeId);
+    const orig = ORIG_P[code].logi.nodes.find(x => x.id === nodeId);
+    if (!cur || !orig) return false;
+    return cur.txt === orig.txt && cur.html === orig.html && JSON.stringify(cur.meds || []) === JSON.stringify(orig.meds || []);
+  }
+  function majPosologie(el) {
+    const [code, id] = el.dataset.posologie.split(":");
+    const refs = id ? EXTRA_DOSES[code]?.[id] : REFS_MED[code];
+    const medModifie = (refs || []).some(r => estModifie("med/" + r.split("/")[0]));
+    if ((id && (!estNoeudDoseIntact(code, id) || medModifie)) || (!id && estModifie("med/" + code))) {
+      if (!id) [...el.parentElement.querySelectorAll(".fiche table .ligne-dose")].forEach(r => r.classList.remove("ligne-dose"));
+      el.hidden = false;
+      el.classList.add("posologie-modifiee");
+      el.innerHTML = `<span><b>Contenu modifié, non validé SDIS</b> · aucune dose automatique n’est affichée comme issue de la fiche SDIS.</span>`;
+      return;
+    }
+    el.classList.remove("posologie-modifiee");
+    const posos = (refs || []).map(ref => [ref, posologieFiche(ref, id ? code : "")]).filter(([, p]) => p);
+    el.hidden = !posos.length;
+    el.innerHTML = posos.map(([ref, p]) => {
+      const [m, forme] = ref.split("/");
+      const indication = code === "4E" && id === "aero" ? (m === "M19" ? " · dyspnée expiratoire" : " · dyspnée inspiratoire") : "";
+      const nom = `${esc(M[m].dci)} (${m})`;
+      return `<span><b>${esc(p.txt)}</b> · ${id ? `<a href="#/med/${m}">${nom}</a>` : nom}${forme ? " · " + esc(forme) : ""}${indication}</span>`;
+    }).join("");
+    if (id) return;
+    const tables = [...el.parentElement.querySelectorAll(".fiche table")].filter(estTablePoids);
+    tables.forEach(t => t.querySelectorAll(".ligne-dose").forEach(r => r.classList.remove("ligne-dose")));
+    posos.forEach(([, p]) => tables[p.table]?.tBodies[0]?.rows[p.ligne]?.classList.add("ligne-dose"));
+  }
   function calculDose(inj, code) {
     const am = code && ageMin(code), si = code && SI[code]?.[inj.m];
-    if (am != null && vic.age != null && vic.age < am) return { hors: `Protocole à partir de ${am} an${am > 1 ? "s" : ""} (${code}) : pas de dose calculée à ${nb(vic.age)} an${vic.age > 1 ? "s" : ""}.`, m: inj.m };
-    if (si && critere(si + ":") === false) return { hors: `Le PISU ${code} dit « Si ${si} » : pas de ${(PREPS[inj.m]?.[inj.v]?.prod?.nom || inj.m).toLowerCase()} à ${nb(vic.age)} an${vic.age > 1 ? "s" : ""}.`, m: inj.m };
+    if (code && vic.age != null && ((/^[1-9]E$/.test(code) && vic.age >= 15) || (/^[1-9]A$/.test(code) && vic.age < 15))) {
+      return { hors: `Protocole ${code} hors âge à ${ageTexte(vic.age)}.`, m: inj.m };
+    }
+    if (am != null && vic.age != null && vic.age < am) return { hors: `Protocole à partir de ${am} an${am > 1 ? "s" : ""} (${code}) : pas de dose calculée à ${ageTexte(vic.age)}.`, m: inj.m };
+    if (si && critere(si + ":") === false) return { hors: `Le PISU ${code} dit « Si ${si} » : pas de ${(PREPS[inj.m]?.[inj.v]?.prod?.nom || inj.m).toLowerCase()} à ${ageTexte(vic.age)}.`, m: inj.m };
+    if (poidsAConfirmer() && (inj.choix || inj.mgkg != null || inj.mlkg != null)) return { hors: POIDS_A_VERIFIER, m: inj.m };
     let opt = inj, choix = "";
     if (inj.choix) {
       const i = inj.choix.map(c => critere(c.lab)).indexOf(true);
@@ -321,8 +470,9 @@
     return `<span class="eq">${ampsHtml}${solvant > 0.001 ? `<span class="eq-o">+</span>${ico("solv", `${nb(solvant)} ml`, esc(solv))}` : ""}<span class="eq-o">=</span>${ico("ser", `${nb(p.vol)} ml`, `<b>${nb(p.conc)} ${esc(p.u)}/ml</b>`)}</span>`;
   }
   // poches de perfusion d'un nœud : volume (au poids s'il le faut, plafonné comme le dit le PISU) et débit
-  function perfusions(n) {
-    const t = n.txt.replace(/\n/g, " ");
+  function perfusions(n, code) {
+    if (code && !estNoeudDoseIntact(code, n.id)) return "";
+    const t = (n.txt || "").replace(/\n/g, " ");
     const re = /(NaCl(?: 0,9 %)?|Ringer Lactate|G ?5 %)\s*(?:VVP\s*)?(\d+(?:,\d+)?)\s*ml(\/kg)?([^+]*)/g;
     const out = [];
     for (const m of t.matchAll(re)) {
@@ -330,7 +480,7 @@
       const sol = m[1], reste = m[4] || "", max = (reste.match(/(?:sans excéder|max)\s*(\d+)\s*ml/) || [])[1], duree = (reste.match(/en\s*(\d+)\s*min/) || [])[1];
       let vol = +m[2].replace(",", "."), lab, calc = "";
       if (m[3]) {
-        if (vic.poids == null) { lab = `${m[2]} ml/kg`; calc = "poids ?"; vol = null; }
+        if (vic.poids == null || poidsAConfirmer()) { lab = `${m[2]} ml/kg`; calc = poidsAConfirmer() ? POIDS_A_VERIFIER : "poids ?"; vol = null; }
         else { const brut = vol * vic.poids; vol = Math.min(brut, max ? +max : Infinity); lab = `${nb(r2(vol))} ml`; calc = `${nb(vic.poids)} kg × ${m[2]} ml/kg${max && brut > +max ? `, plafonné à ${max} ml` : ""}`; }
       } else lab = `${m[2]} ml`;
       const deb = vol != null && duree ? `${nb(r2(vol / +duree))} ml/min` : /GV|débit libre/.test(reste + t) ? "" : "";
@@ -356,21 +506,6 @@
     const calc = `<span class="ds-calc"><b>Pour contrôle :</b> ${r.calc.map(esc).join(" → ")}${r.choix ? ` <small>(${esc(r.choix)})</small>` : ""}${r.depasse ? ` <b class="ds-alerte">Volume supérieur à la seringue préparée (${nb(r.pr.vol)} ml) : préparer ${Math.ceil(r.ml / r.pr.vol)} fois la préparation ci-dessous</b>` : ""}${r.note ? ` <small class="ds-note">${esc(r.note)}</small>` : ""}</span>`;
     return { dose: fmt(r.dose), ml: r.ml != null ? fmt(r.ml) : null, u: r.u, nom, voie: r.voie, html: tete + calc + prepHtml(r), txt: tete };
   }
-  // « ≥ 60 kg et < 75 ans = 3 mg » : au repos tout s'affiche ; victime connue, seul le cas qui s'applique reste
-  function lignesVictime(html) {
-    const seg = String(html).split(/(<br\s*\/?>|\n|<\/div>)/);
-    let etat = null, cache = 0;
-    const out = seg.map(x => {
-      if (/^(<br\s*\/?>|\n|<\/div>)$/.test(x)) return etat === false ? "" : x;
-      const t = x.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
-      if (/^\+?$/.test(t)) { etat = null; return x; }
-      if (/(≥|≤|<|>)\s*\d+(?:[.,]\d+)?\s*(kg|ans?)\b/.test(t) && /=|:/.test(t)) { etat = critere(t.split(/=/)[0] + ":"); }
-      if (etat === false) { cache++; return ""; }
-      return etat === true ? `<span class="cr-ok">${x}</span>` : x;
-    }).join("").replace(/^(<br\s*\/?>)+|(<br\s*\/?>)+$/g, "").replace(/(<br\s*\/?>){2,}/g, "<br>");
-    return out + (cache ? `<span class="cr-note">selon ${[vic.poids != null ? nb(vic.poids) + " kg" : "", vic.age != null ? nb(vic.age) + " ans" : ""].filter(Boolean).join(", ")}</span>` : "");
-  }
-  const majCrit = () => document.querySelectorAll("[data-crit]").forEach(el => { const [c, id] = el.dataset.crit.split(":"); const n = P[c]?.logi?.nodes.find(x => x.id === id); if (n && !estQuinze(n)) el.innerHTML = lignesVictime(mmol(n.html)); });
   // fiche médicament : par protocole, la préparation une fois, puis la frise des injections dans l'ordre du logigramme
   function majTL(cz) {
     const code = cz.dataset.tl;
@@ -389,7 +524,7 @@
         const n = L.nodes.find(x => x.id === id), d = doseTexte(inj, c), bo = (BOU[c] || {})[id];
         let quand = (n ? premiereLigne(n) : id).replace(/\s*:?\s*injecter.*$/i, "").replace(/[:\s]+$/, "");
         if (!quand) { const e = L.edges.find(x => x.t === id), src = e && L.nodes.find(x => x.id === e.s); quand = src && src.k === "question" ? `${premiereLigne(src).replace(/\s*\?\s*$/, " ?")} ${(e.label || "").toLowerCase()}` : "Puis"; }
-        html += `<li><span class="tl-q">${esc(quand)}</span><span class="tl-d">${d.manque ? `<span class="tl-m">poids ou âge ?</span> ${d.txt}` : `<b>${nb(d.dose)} ${esc(d.u)}</b>${d.ml != null ? ` = <b>${nb(d.ml)} ml</b>` : ""} ${d.voie ? `<span class="ds-voie">${esc(d.voie)}</span>` : ""}`}</span>${bo ? `<span class="tl-r">↻ ${esc(bo.rythme)}</span>` : ""}</li>`;
+        html += `<li><span class="tl-q">${esc(quand)}</span><span class="tl-d">${d.hors ? d.txt : d.manque ? `<span class="tl-m">poids ou âge ?</span> ${d.txt}` : `<b>${nb(d.dose)} ${esc(d.u)}</b>${d.ml != null ? ` = <b>${nb(d.ml)} ml</b>` : ""} ${d.voie ? `<span class="ds-voie">${esc(d.voie)}</span>` : ""}`}</span>${bo ? `<span class="tl-r">↻ ${esc(bo.rythme)}</span>` : ""}</li>`;
       }));
       html += `</ol></div>`;
     });
@@ -398,6 +533,10 @@
   function majDose(el) {
     const [code, id] = el.dataset.dose.split(":");
     const fiche = !!el.dataset.med;
+    if (!estNoeudDoseIntact(code, id) || (DOSES[code]?.[id] || []).some(inj => estModifie("med/" + inj.m))) {
+      el.innerHTML = `<span class="ds adm-dose-garde"><b>Contenu modifié, non validé SDIS</b> · calcul automatique désactivé sur cette étape modifiée.</span>`;
+      return;
+    }
     el.innerHTML = (DOSES[code]?.[id] || []).map((inj, j) => [inj, j]).filter(([inj]) => !fiche || inj.m === el.dataset.med).map(([inj, j]) => {
       const d = doseTexte(inj, code), faits = evtsDe(code, id, j);
       const fait = fiche || d.hors ? "" : `<span class="ds-fait"><button type="button" class="b ds-ok" data-j="${j}">✓ Fait${faits.length ? ` <small>${faits.length}×</small>` : ""}</button>${faits.length ? `<span class="ds-h">${faits.map(e => heure(e.t)).join(" · ")}</span>` : ""}<span class="ds-rebours" data-j="${j}"></span></span>`;
@@ -468,7 +607,8 @@
     const ligne = t => (t || "").replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
     const d = document.createElement("div"); d.innerHTML = p.fiche || "";
     const bilan = [...d.querySelectorAll("p.callout.info")].map(x => ligne(x.textContent)).filter(Boolean);
-    const S = [ligne(byId[L.start].txt), `Victime : ${vic.age != null ? nb(vic.age) + " ans" : "âge ___"}, ${vic.poids != null ? nb(vic.poids) + " kg" : "poids ___"}`];
+    const depNoeud = byId[L.start] || L.nodes[0] || { txt: p.titre };
+    const S = [ligne(depNoeud.txt), `Victime : ${vic.age != null ? ageTexte(vic.age) : "âge ___"}, ${vic.poids != null ? nb(vic.poids) + " kg" : "poids ___"}`];
     const E = [];
     (cheminVers(L, id) || []).forEach(e => {
       const src = byId[e.s], n = byId[e.t];
@@ -496,6 +636,7 @@
       <dt>D · Demande</dt>${D.length ? D.map(t => `<dd>Accord pour : ${esc(t)}</dd>`).join("") : "<dd>Conduite à tenir et orientation : ___</dd>"}</dl>${SAED_SRC}`;
   }
   function logigramme(code, L, prof = 0) {
+    if (!L || !Array.isArray(L.nodes) || !L.nodes.length) return h("div", { class: "logi" }, `<p class="vide">Logigramme vide.</p>`);
     const byId = Object.fromEntries(L.nodes.map(n => [n.id, n]));
     const bou = BOU[code] || {};
     const lg = h("div", { class: "lg", "data-code": code });
@@ -504,16 +645,30 @@
       items.forEach((it, i) => {
         if (i > 0 && it.t !== "split") parent.appendChild(h("div", { class: "lg-fl" }));
         if (it.t === "n") {
-          const n = byId[it.id], [titre, cl] = KIND[n.k] || KIND.action;
-          const wrap = h("div", { class: "lg-nw", id: "n-" + n.id });
+          const n = byId[it.id]; if (!n) return;
+          const [titre, cl] = KIND[n.k] || KIND.action;
+          const wrap = h("div", { class: "lg-nw" + (it.orphelin ? " lg-orphelin" : ""), id: "n-" + n.id, "data-nid": n.id });
           const cs = cibles(n), inf = infosNoeud(code, n);
-          const pf = perfusions(n);
+          const pf = perfusions(n, code);
           const aDose = (DOSES[code]?.[n.id] || []).length, assoc = !prof ? cs.filter(c => /^#\/p\//.test(c.href)).map(c => c.href.slice(4)).filter(c => P[c]?.logi && c !== code) : [];
           const ctx = aDose || n.k === "appel" || assoc.length || inf;
-          const contenu = (n.k === "question" ? "" : `<span class="lg-k">${titre}</span>`) + `<span class="lg-tx" data-crit="${code}:${n.id}">${estQuinze(n) ? PICTO15 : lignesVictime(mmol(n.html))}</span>` + (pf ? `<span class="lg-perf" data-perf="${n.id}">${pf}</span>` : "") + (n.ecart ? ecartHtml(n.ecart) : "");
+          const contenu = (n.k === "question" ? "" : `<span class="lg-k">${titre}</span>`) + `<span class="lg-tx">${estQuinze(n) ? PICTO15 : n.html}</span>` + (pf ? `<span class="lg-perf" data-perf="${n.id}">${pf}</span>` : "") + (n.ecart ? ecartHtml(n.ecart) : "");
           const liens = cs.length ? `<span class="renvois">${cs.map(c => `<a class="b" href="${c.href}">${c.lab} ›</a>`).join(" ")}</span>` : "";
           const noeud = h("div", ctx ? { class: `lg-n k-${cl} a-info`, role: "button", tabindex: "0", "aria-expanded": "false" } : { class: `lg-n k-${cl}` },
             contenu + liens + (ctx ? `<span class="lg-plus" aria-hidden="true">${aDose ? "💉" : n.k === "appel" ? "☎" : "i"}</span>` : ""));
+          if (n.stylePerso) {
+            noeud.classList.add("style-perso");
+            if (n.fill) noeud.style.setProperty("--np-bg", n.fill);
+            if (n.stroke) noeud.style.setProperty("--np-bd", n.stroke);
+            if (n.color) noeud.style.setProperty("--np-fg", n.color);
+            if (n.dashed) noeud.style.borderStyle = "dashed";
+            if (n.rounded != null) noeud.style.borderRadius = n.rounded ? "18px" : "8px";
+          }
+          if (EXTRA_DOSES[code]?.[n.id]) {
+            const resultat = h("div", { class: "posologie", "data-posologie": `${code}:${n.id}` });
+            majPosologie(resultat);
+            noeud.prepend(resultat);
+          }
           wrap.appendChild(noeud);
           if (ctx) {
             const info = h("div", { class: "lg-info", hidden: "" });
@@ -616,9 +771,9 @@
     const z = h("div", { class: "logi" });
     z.appendChild(lg);
     z.appendChild(cote);
-    if (L.notes && L.notes.length) {
+    if (L.notes && L.notes.some(id => byId[id])) {
       const nb = h("div", { class: "notes-logi" }, `<b class="h">Pendant toute la prise en charge</b>`);
-      L.notes.forEach(id => {
+      L.notes.filter(id => byId[id]).forEach(id => {
         const n = byId[id], cs = cibles(n);
         const d = h("div", { class: "notes-tx" }, n.html + (cs.length ? `<span class="renvois">${cs.map(c => `<a class="b" href="${c.href}">${c.lab} ›</a>`).join(" ")}</span>` : ""));
         if (!prof) cs.filter(c => /^#\/p\//.test(c.href)).forEach(c => {
@@ -635,7 +790,35 @@
   }
 
   // ------------------------------------------------------------- pages
-  const fiche = html => h("div", { class: "fiche" }, mmol(html));
+  const fiche = html => h("div", { class: "fiche" }, html);
+  function sourceSDIS(id, partie) {
+    const pages = window.PISU_ORIGINAL?.[id]?.[partie];
+    if (!pages?.length) return null;
+    const source = h("div", { class: "source-sdis" });
+    for (const { page, fichier } of pages) {
+      source.appendChild(h("figure", {}, `<a href="${fichier}" target="_blank" rel="noopener"><img src="${fichier}" width="993" height="1404" alt="PISU 2024, page ${page}"></a><figcaption>PISU 2024 · page ${page}</figcaption>`));
+    }
+    return source;
+  }
+  function ficheProto(code, partie) {
+    const html = P[code][partie];
+    const orig = sourceSDIS("p/" + code, partie);
+    const wrap = h("div");
+    if (html) wrap.appendChild(fiche(html));
+    if (orig) {
+      if (html) {
+        const titreDet = estModifie("p/" + code) && html !== ORIG_P[code]?.[partie]
+          ? "Document original du SDIS (avant modification locale)"
+          : "Page originale du PDF 2024";
+        const det = h("details", { class: "bloc rappel-fiche" }, `<summary>${titreDet}</summary>`);
+        det.appendChild(orig);
+        wrap.appendChild(det);
+      } else {
+        wrap.appendChild(orig);
+      }
+    }
+    return wrap;
+  }
   function onglets(liste, actif, base) {
     const bar = h("nav", { class: "seg", "aria-label": "Parties de la page" });
     liste.forEach(it => bar.appendChild(h("a", { href: `${base}/${it.id}`, "aria-current": String(it.id === actif.id), class: "seg-b" }, it.titre)));
@@ -673,12 +856,12 @@
   }
   function lienCode(c) {
     const p = P[c];
-    return `<a class="ligne proto ${classeCode(c)}" href="#/p/${c}">${picto(c)}<span class="code ${classeCode(c)}">${c}</span><span>${esc(p.titre)}</span></a>`;
+    return `<a class="ligne proto ${classeCode(c)}" href="#/p/${c}">${picto(c)}<span class="code ${classeCode(c)}">${esc(c)}</span><span>${esc(p.titre)}</span>${badgeModifie("p/" + c)}</a>`;
   }
   // déjà ouvert depuis l'écran d'accueil : inutile de proposer l'installation
   const installe = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   // ------------------------------------------------------------- récents : les dernières fiches ouvertes, pour revenir vite en intervention
-  const RECENTS_CLE = "pisu44-recents";
+  const RECENTS_CLE = "pisu44new-recents";
   const lireRecents = () => { try { return JSON.parse(localStorage.getItem(RECENTS_CLE) || "[]"); } catch (e) { return []; } };
   function noterRecent(href, lab) {
     const l = [{ href, lab }, ...lireRecents().filter(r => r.href !== href)].slice(0, 6);
@@ -689,26 +872,36 @@
     if (!l.length) return "";
     return `<section class="recents" aria-label="Ouverts récemment"><h2>Récents</h2><div class="rc-l">${l.map(r => `<a class="rc" href="${esc(r.href)}">${r.lab}</a>`).join("")}</div></section>`;
   }
-  const T = window.PISU_TECH || { cats: [], fiches: [] };
-  const TECH = Object.fromEntries(T.fiches.map(f => [f.id, f]));
-  const listeProtos = suf => [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(i => P[i + suf]).map(i => lienCode(i + suf)).join("");
+  const codesAT = () => [...PROTO_AT.filter(c => P[c]), ...Object.keys(P).filter(c => !PROTO_AT.includes(c) && P[c].groupe === "Actes de télémédecine")];
+  const codesSSO = () => [...PROTO_SSO.filter(c => P[c]), ...Object.keys(P).filter(c => !PROTO_SSO.includes(c) && P[c].groupe === "Soutien sanitaire opérationnel")];
+  function listeProtos(suf) {
+    const std = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => i + suf).filter(c => P[c]);
+    const grp = suf === "E" ? "Enfant < 15 ans" : "Adulte et enfant ≥ 15 ans";
+    const extra = Object.keys(P).filter(c => !std.includes(c) && !PROTO_AT.includes(c) && !PROTO_SSO.includes(c) && !estGen(c) &&
+      (P[c].groupe === grp || (!P[c].groupe && (suf === "E" ? /E$/i.test(c) : !/E$/i.test(c)))));
+    return [...std, ...extra].map(lienCode).join("");
+  }
   // ------------------------------------------------------------- accueil : protocoles (adulte ou enfant), médicaments, techniques, plus
   // ------------------------------------------------------------- bandeau d'installation, selon l'appareil et le navigateur
   function plateforme() {
-    const u = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(u) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const u = navigator.userAgent;
+    const petitOuTactile = matchMedia("(max-width: 760px)").matches || navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches;
+    const ios = /iPhone|iPad|iPod/.test(u) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || (petitOuTactile && /Safari|AppleWebKit/.test(u) && !/Android|Chrome|Chromium|Edg\//.test(u));
     if (ios) return "ios";
     if (/Android/.test(u)) return "android";
+    if (petitOuTactile) return "mobile";
     if (/Firefox\//.test(u)) return "firefox";
     if (/Macintosh/.test(u) && /Safari\//.test(u) && !/Chrome|Chromium|Edg\//.test(u)) return "mac-safari";
     return "bureau";
   }
   function bandeauInstall() {
     if (installe() || !/^https?:$/.test(location.protocol)) return null;
-    try { if (+localStorage.getItem("pisu44-bandeau") > Date.now()) return null; } catch (e) {}
+    try { if (+localStorage.getItem("pisu44new-bandeau") > Date.now()) return null; } catch (e) {}
     const pf = plateforme();
     const txt = {
       ios: "Pour l'avoir hors ligne : bouton Partager <b>⬆︎</b>, puis <b>« Sur l'écran d'accueil »</b>.",
       android: installer ? "Installer PISU 44 : il marche ensuite sans réseau." : "Menu <b>⋮</b> de Chrome, puis <b>« Installer l'application »</b>.",
+      mobile: "Pour l'avoir hors ligne : menu du navigateur, puis <b>« Sur l'écran d'accueil »</b>.",
       "mac-safari": "Sur Mac : menu <b>Fichier</b>, puis <b>« Ajouter au Dock »</b>. L'app marche ensuite sans réseau.",
       bureau: installer ? "Installer PISU 44 sur cet ordinateur : il marche ensuite sans réseau." : "Chrome ou Edge : icône <b>Installer</b> à droite de la barre d'adresse.",
       firefox: "Firefox n'installe pas les applications web : ouvrir cette page dans Chrome, Edge ou Safari.",
@@ -720,16 +913,16 @@
       b.appendChild(k);
     }
     const x = h("button", { type: "button", class: "bi-x", "aria-label": "Masquer" }, "×");
-    x.onclick = () => { try { localStorage.setItem("pisu44-bandeau", String(Date.now() + 30 * 864e5)); } catch (e) {} b.remove(); };
+    x.onclick = () => { try { localStorage.setItem("pisu44new-bandeau", String(Date.now() + 30 * 864e5)); } catch (e) {} b.remove(); };
     b.appendChild(x);
     return b;
   }
   function pageProtocoles(public_) {
     document.title = "PISU 44";
     let pub = public_;
-    if (!pub) { try { pub = localStorage.getItem("pisu44-public"); } catch (e) {} }
+    if (!pub) { try { pub = localStorage.getItem("pisu44new-public"); } catch (e) {} }
     pub = pub === "enfants" ? "enfants" : "adultes";
-    try { localStorage.setItem("pisu44-public", pub); } catch (e) {}
+    try { localStorage.setItem("pisu44new-public", pub); } catch (e) {}
     const seg = h("nav", { class: "seg seg-pub", "aria-label": "Public" });
     [["adultes", "Adulte <small>≥ 15 ans</small>"], ["enfants", "Enfant <small>&lt; 15 ans</small>"]].forEach(([id, lab]) =>
       seg.appendChild(h("a", { href: `#/${id}`, class: "seg-b " + (id === "enfants" ? "e" : "a"), "aria-current": String(id === pub) }, lab)));
@@ -737,15 +930,15 @@
     app.appendChild(h("div", { class: "contenu accueil" }, blocRecents()));
     app.appendChild(seg);
     app.appendChild(h("div", { class: "contenu accueil" }, `<section class="bloc">${listeProtos(pub === "enfants" ? "E" : "A")}</section>`
-      + `<section class="bloc"><h2>Actes de télémédecine</h2>${PROTO_AT.filter(c => P[c]).map(lienCode).join("")}</section>`));
+      + `<section class="bloc"><h2>Actes de télémédecine</h2>${codesAT().map(lienCode).join("")}</section>`));
   }
   function pageSSO() {
     document.title = "SSO · PISU 44";
-    app.appendChild(h("div", { class: "contenu accueil" }, `<h1 class="h-rub">Soutien sanitaire opérationnel</h1><section class="bloc">${PROTO_SSO.filter(c => P[c]).map(lienCode).join("")}</section>`));
+    app.appendChild(h("div", { class: "contenu accueil" }, `<h1 class="h-rub">Soutien sanitaire opérationnel</h1><section class="bloc">${codesSSO().map(lienCode).join("")}</section>`));
   }
   function pageMedicaments() {
     document.title = "Médicaments · PISU 44";
-    app.appendChild(h("div", { class: "contenu accueil" }, `<h1 class="h-rub">Médicaments</h1><section class="bloc">${Object.values(M).map(m => `<a class="ligne" href="#/med/${m.code}"><span class="code med">${m.code}</span><span>${esc(m.dci)} <small>${esc(m.spe)}</small></span></a>`).join("")}</section>`));
+    app.appendChild(h("div", { class: "contenu accueil" }, `<h1 class="h-rub">Médicaments</h1><section class="bloc">${Object.values(M).map(m => `<a class="ligne" href="#/med/${m.code}"><span class="code med">${m.code}</span><span>${esc(m.dci)} <small>${esc(m.spe)}</small></span>${badgeModifie("med/" + m.code)}</a>`).join("")}</section>`));
   }
   const refTech = f => [f.ref, f.date || (f.en_ligne ? "en ligne le " + f.en_ligne.split("-").reverse().join("/") : "")].filter(Boolean).join(" · ");
   function pageTechniques() {
@@ -763,7 +956,6 @@
     // animation du carnet, dessinée d'après les photos du matériel du SDIS (fiche et check-lists VLI)
     if (VID["tech:" + id]) z.appendChild(h("section", { class: "bloc t-anim" }, `<h2>En animation</h2>${VID["tech:" + id].map(videoHtml).join("")}<p class="petit">Dessin d'après les photos du document du SDIS et des check-lists VLI. Le document ci-dessous fait foi.</p>`));
     if (f.videos.length) z.appendChild(h("section", { class: "bloc t-videos" }, `<h2>En vidéo <small>(réseau nécessaire)</small></h2>${f.videos.map(v => `<a class="ligne" href="${esc(v.url)}" target="_blank" rel="noopener"><span class="t-vid">▶</span><span>${esc(v.titre)}<small>${esc(v.par)}</small></span></a>`).join("")}`));
-    if (f.resume && f.resume.length) z.appendChild(h("section", { class: "bloc t-resume" }, `<h2>L'essentiel</h2><p class="petit">Extraits du document, recopiés tels quels. La fiche complète suit.</p>${f.resume.map(r => `<h3>${esc(r.titre)}</h3><ul>${r.points.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}`));
     if (f.pages) z.appendChild(h("div", { class: "t-pages" }, f.pages.map((p, i) => `<figure class="t-page"><img src="techniques/${p}" alt="${esc(f.titre)}, page ${i + 1} : ${esc((f.texte[i] || "").slice(0, 300))}" loading="${i < 2 ? "eager" : "lazy"}" decoding="async"><figcaption>Page ${i + 1} / ${f.pages.length} · toucher pour agrandir</figcaption></figure>`).join("")));
     if (f.blocs) {
       const d = h("div", { class: "fiche t-blocs" });
@@ -1025,38 +1217,55 @@
       + `<section class="bloc"><h2>Scores</h2>${Object.entries(SCORES).map(([k, S]) => `<a class="ligne" href="#/score/${k}"><span>${esc(S.titre)}</span></a>`).join("")}</section>`
       + `<section class="bloc"><h2>Aide-mémoire</h2>${window.PISU_TRAUMA ? `<a class="ligne" href="#/trauma"><span>Mémo traumato <small>silhouette, décrire une lésion</small></span></a>` : ""}${(window.PISU_MEMOS?.general || []).map(m => `<a class="ligne" href="#/memo/${m.id}"><span>${esc(m.titre)}</span></a>`).join("")}</section>`
       + (C && C.fiches.length ? `<section class="bloc"><h2>Gestes infirmiers de base</h2>${C.fiches.map(f => `<a class="ligne" href="#/c/${f.id}"><span>${esc(f.titre)}</span></a>`).join("")}<a class="ligne" href="#/c/cadre"><span>Le cadre infirmier en 2026</span></a></section>` : "")
-      + `<section class="bloc"><h2>Généralités et annexes</h2>${gens.map(c => `<a class="ligne" href="#/p/${c}"><span>${esc(P[c].titre)}</span></a>`).join("")}</section>`
+      + `<section class="bloc"><h2>Généralités et annexes</h2>${gens.map(c => `<a class="ligne" href="#/p/${c}"><span>${esc(P[c].titre)}</span>${badgeModifie("p/" + c)}</a>`).join("")}</section>`
       + (installe() ? "" : `<section class="bloc"><h2>Sur l'écran d'accueil</h2><p class="petit">Le carnet s'installe comme une application, sans store, et marche sans réseau : tout est téléchargé à la première ouverture. Pour mettre à jour, tirer la page vers le bas avec du réseau. iPhone : Safari, bouton Partager, « Sur l'écran d'accueil ». Android : Chrome, menu ⋮, « Installer l'application ».</p><button class="ligne b-inst" type="button" hidden><span>Installer PISU 44 sur cet appareil</span></button></section>`)));
     const bi = $(".b-inst", app);
     if (bi && installer) { bi.hidden = false; bi.onclick = async () => { installer.prompt(); await installer.userChoice; installer = null; bi.hidden = true; }; }
     // à propos ; trois touchers rapides dessus ouvrent le menu caché des points à confirmer
+    $(".contenu", app).insertAdjacentHTML("beforeend", `<section class="bloc"><h2>Les 2 éditions</h2>` + `<p class="petit"><b>PISU 44 enrichie</b> (édition ouverte) : ajoute au carnet 2024 la barre victime (âge en mois sous 36 mois, poids et alerte de cohérence), les doses et volumes issus des fiches à côté du texte de référence, la fiche d’abord et son volet replié dans le logigramme, le bandeau et journal d’intervention avec suivi des injections, les animations de préparation, l’aide-mémoire, le mémo traumato, les gestes infirmiers, les points à confirmer et le mode d’édition locale.</p>` + `<p class="petit"><b>SDIS 44 – stricte 2024</b> : même application interactive déroulant les logigrammes, fiches, protocoles, médicaments et techniques du SDIS 44, sans aucun calcul de dose ni ajout par-dessus le PDF 2024.</p>` + `<a class="ligne" href="../sdis44/"><span>Ouvrir SDIS 44 – stricte 2024</span></a>` + `<p class="petit hl-etat-plus" style="margin-top:8px">${esc(etatHorsLigne || "Carnet disponible hors ligne après la première ouverture.")}</p></section>`);
     if (window.PISU_VERSIONS) $(".contenu", app).insertAdjacentHTML("beforeend", `<section class="bloc"><h2>Version</h2><a class="ligne" href="#/versions"><span>Notes de version <small>${PISU_VERSIONS.versions[0].date.split("-").reverse().join("/")}</small></span></a></section>`);
-    const ap = h("p", { class: "apropos" }, `Carnet de travail personnel, par William Friconneau, infirmier principal SPV. Le PDF « PISU 2024 » du SSSM 44 fait foi.`);
+    const ap = h("p", { class: "apropos" }, `Le PDF « PISU 2024 » du SSSM 44 fait foi.`);
     const cache = h("section", { class: "bloc confirmer-menu", hidden: "" }, `<h2>À confirmer</h2><p class="petit">Écarts au PDF et incohérences relevés pendant la saisie, montrés tels quels.</p>`
       + Object.keys(P).filter(c => { const e = errataPour(c); return e.inc.length || e.cor.length; }).map(c => { const e = errataPour(c); return `<a class="ligne" href="#/p/${c}/confirmer"><span class="code ${classeCode(c)}">${estGen(c) ? "" : c}</span><span>${esc(P[c].titre)}</span><span class="pr-n">${e.inc.length + e.cor.length}</span></a>`; }).join("")
       + Object.keys(M).filter(c => { const e = errataPour(c); return e.inc.length || e.cor.length; }).map(c => { const e = errataPour(c); return `<a class="ligne" href="#/med/${c}/confirmer"><span class="code med">${c}</span><span>${esc(M[c].dci)}</span><span class="pr-n">${e.inc.length + e.cor.length}</span></a>`; }).join("")
       + `<a class="ligne" href="#/confirmer"><span>Points sans protocole précis</span></a>`);
+    const cacheAdmin = h("section", { class: "bloc admin-menu-cache", hidden: "" },
+      `<h2>Mode édition locale (admin)</h2><p class="petit">Modifier les protocoles, logigrammes et pages sur cet appareil (code local requis, sans écraser l’original SDIS).</p><a class="ligne" href="#/admin"><span>Ouvrir le mode admin</span></a>`);
     let n = 0, t0 = 0;
-    ap.addEventListener("click", () => { const t = Date.now(); n = t - t0 < 600 ? n + 1 : 1; t0 = t; if (n >= 3) { cache.hidden = false; cache.scrollIntoView({ behavior: "smooth" }); } });
-    try { if (sessionStorage.getItem("pisu44-confirmer")) cache.hidden = false; } catch (e) {}
-    cache.addEventListener("click", () => { try { sessionStorage.setItem("pisu44-confirmer", "1"); } catch (e) {} });
-    $(".contenu", app).append(ap, cache);
+    ap.addEventListener("click", () => { const t = Date.now(); n = t - t0 < 600 ? n + 1 : 1; t0 = t; if (n >= 3) { cache.hidden = false; cacheAdmin.hidden = false; try { sessionStorage.setItem("pisu44new-confirmer", "1"); } catch (e) {} cacheAdmin.scrollIntoView({ behavior: "smooth" }); } });
+    try { if (sessionStorage.getItem("pisu44new-confirmer")) { cache.hidden = false; cacheAdmin.hidden = false; } } catch (e) {}
+    cache.addEventListener("click", () => { try { sessionStorage.setItem("pisu44new-confirmer", "1"); } catch (e) {} });
+    $(".contenu", app).append(ap, cacheAdmin, cache);
   }
   function pageProto(code, partie, cible) {
     const p = P[code];
     document.title = `${estGen(code) ? "" : code + " · "}${p.titre}`;
     if (!estGen(code)) noterRecent(`#/p/${code}`, `${picto(code)}<span class="code ${classeCode(code)}">${code}</span>`);
-    const tete = h("div", { class: "p-tete" }, `<div class="pt-tx"><h1>${estGen(code) ? "" : `${picto(code)}<span class="code ${classeCode(code)}">${code}</span>`}${esc(p.titre)}</h1>${p.ecartTitre ? `<p>${ecartHtml(p.ecartTitre)}</p>` : ""}</div>`);
+    const tete = h("div", { class: "p-tete" }, `<div class="pt-tx"><h1>${estGen(code) ? "" : `${picto(code)}<span class="code ${classeCode(code)}">${esc(code)}</span>`}${esc(p.titre)}${badgeModifie("p/" + code)}</h1>${p.ecartTitre ? `<p>${ecartHtml(p.ecartTitre)}</p>` : ""}</div>`);
     const autre = paire(code);
-    if (autre && P[autre]) tete.appendChild(h("a", { class: "b ae-b", href: `#/p/${autre}/${partie || "logi"}`, "aria-label": `Même protocole pour ${/E$/.test(autre) ? "l'enfant" : "l'adulte"}` }, `${autre} ⇄`));
+    if (autre && P[autre]) tete.appendChild(h("a", { class: "b ae-b", href: `#/p/${autre}/${partie || (p.fiche ? "fiche" : "logi")}`, "aria-label": `Même protocole pour ${/E$/.test(autre) ? "l'enfant" : "l'adulte"}` }, `${autre} ⇄`));
     if (SC_LIENS[code]) tete.appendChild(h("div", { class: "sc-liens" }, SC_LIENS[code].map(k => `<a class="b" href="#/score/${k}">Calculer ${esc(SCORES[k].court)}</a>`).join("")));
     app.appendChild(tete);
     const { inc, cor } = errataPour(code);
     const liste = [];
     const memos = window.PISU_MEMOS?.par_pisu?.[code] || [];
-    if (p.logi) liste.push({ id: "logi", titre: "Logigramme", rendre: z => { if (memos.length) z.appendChild(memosLogi(memos)); z.appendChild(logigramme(code, p.logi)); } });
-    if (p.fiche) liste.push({ id: "fiche", titre: /AT$/.test(code) ? "Texte" : estGen(code) ? "Texte" : "Fiche", rendre: z => z.appendChild(fiche(p.fiche)) });
-    if (p.protocole) liste.push({ id: "protocole", titre: "Protocole", rendre: z => z.appendChild(fiche(p.protocole)) });
+    if (p.fiche) liste.push({ id: "fiche", titre: /AT$/.test(code) ? "Texte" : estGen(code) ? "Texte" : "Fiche", rendre: z => z.appendChild(ficheProto(code, "fiche")) });
+    if (p.logi) liste.push({ id: "logi", titre: "Logigramme", rendre: z => {
+      if (p.fiche) {
+        const rappel = h("details", { class: "bloc rappel-fiche" }, "<summary>Fiche du protocole</summary>");
+        rappel.appendChild(ficheProto(code, "fiche"));
+        z.appendChild(rappel);
+      }
+      if (memos.length) z.appendChild(memosLogi(memos));
+      z.appendChild(logigramme(code, p.logi));
+      const source = sourceSDIS("p/" + code, "logi");
+      if (source) {
+        const original = h("details", { class: "bloc rappel-fiche" }, "<summary>Logigramme original du SDIS</summary>");
+        original.appendChild(source);
+        z.appendChild(original);
+      }
+    } });
+    if (p.protocole) liste.push({ id: "protocole", titre: "Protocole", rendre: z => z.appendChild(ficheProto(code, "protocole")) });
     // sans logigramme (AT, SSO), l'aide-mémoire garde son onglet
     if (memos.length && !p.logi) liste.push({ id: "memo", titre: "Mémo", rendre: z => z.appendChild(blocMemos(memos)) });
     // « À confirmer » n'apparaît plus dans les protocoles : on y accède par le menu caché de « Plus »
@@ -1089,16 +1298,25 @@
     const m = M[code];
     document.title = `${code} · ${m.dci}`;
     noterRecent(`#/med/${code}`, `<span class="code med">${code}</span>${esc(m.dci)}`);
-    app.appendChild(h("div", { class: "p-tete" }, `<div class="pt-tx"><h1><span class="code med">${code}</span>${esc(m.dci)} <small>${esc(m.spe)}</small></h1></div>`));
+    app.appendChild(h("div", { class: "p-tete" }, `<div class="pt-tx"><h1><span class="code med">${code}</span>${esc(m.dci)} <small>${esc(m.spe)}</small>${badgeModifie("med/" + code)}</h1></div>`));
     const { inc, cor } = errataPour(code);
     const liste = [{ id: "fiche", titre: "Fiche", rendre: z => {
+      const resultat = h("section", { class: "posologie posologie-med", "data-posologie": code });
+      if (REFS_MED[code]) z.appendChild(resultat);
       if (m.protos.length) z.appendChild(h("section", { class: "bloc protos" }, `<h2>Utilisé dans</h2>${m.protos.filter(c => P[c]).map(lienCode).join("")}`));
       if (Object.values(DOSES).some(nds => Object.values(nds).some(l => l.some(inj => inj.m === code)))) {
         const cz = h("section", { class: "bloc calc-med", "data-tl": code });
         z.appendChild(cz); majTL(cz);
       }
-      if ((VID[code] || []).length) z.appendChild(h("div", { class: "preps" }, `<h2>Préparation</h2>${VID[code].map(videoHtml).join("")}`));
+      if ((VID[code] || []).length) z.appendChild(h("div", { class: "preps" }, `<h2>Animations de préparation · complément</h2>${VID[code].map(videoHtml).join("")}`));
       z.appendChild(fiche(m.fiche));
+      const source = sourceSDIS("med/" + code, "fiche");
+      if (source) {
+        const original = h("details", { class: "bloc rappel-fiche" }, "<summary>Fiche originale du SDIS</summary>");
+        original.appendChild(source);
+        z.appendChild(original);
+      }
+      if (REFS_MED[code]) majPosologie(resultat);
       const f = figureMed(code); if (f) z.appendChild(f);
     } }];
     if (partie === "confirmer" && (inc.length || cor.length)) liste.push({ id: "confirmer", titre: `À confirmer <small>${inc.length + cor.length}</small>`, rendre: z => z.appendChild(blocConfirmer(code)) });
@@ -1117,9 +1335,9 @@
   let INDEX = null;
   function indexer() {
     INDEX = [];
-    Object.values(P).forEach(p => INDEX.push({ t: `${p.code} ${p.titre}`, c: texteDe((p.fiche || "") + " " + (p.protocole || "")) + " " + (p.logi ? p.logi.nodes.map(n => n.txt).join(" ") : ""), href: `#/p/${p.code}`, lab: `${estGen(p.code) ? "" : `<span class="code ${classeCode(p.code)}">${p.code}</span>`}${esc(p.titre)}` }));
-    Object.values(M).forEach(m => INDEX.push({ t: `${m.code} ${m.dci} ${m.spe}`, c: texteDe(m.fiche), href: `#/med/${m.code}`, lab: `<span class="code med">${m.code}</span>${esc(m.dci)} <small>${esc(m.spe)}</small>` }));
-    T.fiches.forEach(f => INDEX.push({ t: `${f.titre} ${f.document || ""}`, c: (f.texte || []).join(" ") + " " + f.videos.map(v => v.titre).join(" "), href: `#/t/${f.id}`, lab: `<span class="code tech">T</span>${esc(f.titre)}` }));
+    Object.values(P).forEach(p => INDEX.push({ t: `${p.code} ${p.titre}`, c: texteDe((p.fiche || "") + " " + (p.protocole || "")) + " " + (p.logi ? p.logi.nodes.map(n => n.txt).join(" ") : ""), href: `#/p/${p.code}`, lab: `${estGen(p.code) ? "" : `<span class="code ${classeCode(p.code)}">${esc(p.code)}</span>`}${esc(p.titre)}${badgeModifie("p/" + p.code)}` }));
+    Object.values(M).forEach(m => INDEX.push({ t: `${m.code} ${m.dci} ${m.spe}`, c: texteDe(m.fiche), href: `#/med/${m.code}`, lab: `<span class="code med">${m.code}</span>${esc(m.dci)} <small>${esc(m.spe)}</small>${badgeModifie("med/" + m.code)}` }));
+    T.fiches.forEach(f => INDEX.push({ t: `${f.titre} ${f.document || ""}`, c: f.motsCles || (f.texte || []).join(" ") + " " + f.videos.map(v => v.titre).join(" "), href: `#/t/${f.id}`, lab: `<span class="code tech">T</span>${esc(f.titre)}` }));
     (window.PISU_COMP?.fiches || []).forEach(f => INDEX.push({ t: f.titre, c: [f.pour_quoi, ...(f.etapes || []).map(e => e.t), ...(f.points_cles || []).map(e => e.t)].join(" "), href: `#/c/${f.id}`, lab: `<span class="code comp">IDE</span>${esc(f.titre)}` }));
     INDEX.forEach(x => { x.tn = norm(x.t); x.cn = norm(x.c); x.tw = x.tn.split(" "); x.cw = [...new Set(x.cn.split(" "))]; });
   }
@@ -1195,7 +1413,16 @@
   const barre = h("div", { class: "vicbar", hidden: "" });
   document.body.appendChild(barre);
   const CHAMPS = { poids: { lab: "Poids", u: "kg", min: 1, max: 200, px: 7, pas: v => (v < 20 ? 0.5 : 1) }, age: { lab: "Âge", u: "ans", min: 0, max: 110, px: 9, pas: () => 1 } };
-  const toast = txt => { const t = h("div", { class: "toast", role: "status" }, txt); document.body.appendChild(t); setTimeout(() => t.remove(), 3200); };
+  const statutBar = h("p", { id: "statut-discret", class: "statut-discret", role: "status", hidden: "" });
+  document.querySelector(".barre").after(statutBar);
+  let statutTimer = null;
+  const toast = txt => {
+    clearTimeout(statutTimer);
+    if (!txt) { statutBar.hidden = true; statutBar.textContent = ""; return; }
+    statutBar.textContent = txt;
+    statutBar.hidden = false;
+    statutTimer = setTimeout(() => { statutBar.hidden = true; }, 2600);
+  };
   // âge connu et protocole du mauvais public : on passe tout de suite au bon, et on le dit
   function bonPublic() {
     const r = decodeURIComponent(location.hash || ""), m = r.match(/^#\/p\/([1-9])([AE])(\/.*)?$/);
@@ -1203,49 +1430,123 @@
     const veut = vic.age < 15 ? "E" : "A";
     if (m[2] === veut || !P[m[1] + veut]) return false;
     toast(veut === "E" ? `Passage au protocole pédiatrique : ${m[1]}E` : `Passage au protocole adulte : ${m[1]}A`);
-    location.hash = `#/p/${m[1]}${veut}${m[3] && !/^\/[a-z]+\/.+/.test(m[3]) ? m[3] : "/logi"}`;
+    location.hash = `#/p/${m[1]}${veut}${!m[3] || !/^\/[a-z]+\/.+/.test(m[3]) ? m[3] || "" : "/logi"}`;
     return true;
   }
-  function poserVic(cle, v) {
-    const c = CHAMPS[cle]; if (v == null || isNaN(v)) return;
-    v = Math.min(c.max, Math.max(c.min, Math.round(v / c.pas(v)) * c.pas(v)));
-    vic[cle] = v; garderVic(); if (cle === "age") { clearTimeout(poserVic.t); poserVic.t = setTimeout(bonPublic, document.activeElement?.id === "vic-age" ? 900 : 0); }
+  function poserVic(cle, v, attendre = false) {
+    const c = CHAMPS[cle];
+    if (v != null && !Number.isFinite(v)) return;
+    if (v != null) {
+      v = Math.min(c.max, Math.max(c.min, v));
+    }
+    if (vic[cle] !== v) poidsConfirme = false;
+    vic[cle] = v;
+    garderVic();
+    if (cle === "age" && !attendre) bonPublic();
   }
   function construireBarre() {
     barre.innerHTML = "";
     Object.entries(CHAMPS).forEach(([cle, c]) => {
-      const b = h("div", { class: "vp", "data-k": cle, role: "spinbutton", "aria-label": c.lab, tabindex: "0" });
-      const lab = h("span", { class: "vp-v" });
-      const inp = h("input", { id: "vic-" + cle, class: "vp-in", type: "number", inputmode: "decimal", min: String(c.min), max: String(c.max), step: "any", "aria-label": `${c.lab} en ${c.u}` });
-      b.append(lab, inp);
+      const estAge = cle === "age";
+      const b = h("div", { class: "vp", "data-k": cle });
+      const lab = h("button", { type: "button", class: "vp-v", "aria-label": `Saisir ${c.lab.toLowerCase()}` });
+      const inp = h("input", { id: "vic-" + cle, class: "vp-in", type: "number", inputmode: "decimal", min: String(c.min), step: "any", hidden: "" });
+      const autreUnite = u => u === "mois" ? "ans" : "mois";
+      const choix = estAge ? h("button", { type: "button", class: "vp-unite" }) : null;
+      let u = c.u;
+      const ouvrir = nouvelleUnite => {
+        u = nouvelleUnite;
+        inp.max = String(u === "mois" ? c.max * 12 : c.max);
+        inp.setAttribute("aria-label", `${c.lab} en ${u}`);
+        inp.value = vic[cle] == null ? "" : estAge ? valeurAge(vic.age, u) : vic.poids;
+        b.classList.add("tape");
+        inp.hidden = false;
+        unite.textContent = u;
+        inp.focus();
+        inp.select();
+        majBarre();
+      };
+      const unite = h("span", { class: "vp-edition-u", "aria-hidden": "true" });
+      b.append(lab, inp, unite);
+      if (choix) {
+        b.appendChild(choix);
+        choix.onpointerdown = e => { if (!inp.hidden) e.preventDefault(); };
+        choix.onclick = () => ouvrir(autreUnite(inp.hidden ? uniteAge(vic.age ?? 3) : u));
+      }
       let x0 = null, v0 = 0, glisse = false;
-      b.addEventListener("pointerdown", e => { if (e.target === inp) return; x0 = e.clientX; v0 = vic[cle] ?? (cle === "poids" ? 70 : 40); glisse = false; b.setPointerCapture(e.pointerId); });
-      b.addEventListener("pointermove", e => {
-        if (x0 == null) return; const dx = e.clientX - x0;
-        if (!glisse && Math.abs(dx) < 8) return;
-        glisse = true; b.classList.add("glisse");
-        poserVic(cle, v0 + Math.round(dx / c.px) * c.pas(v0));
+      b.addEventListener("pointerdown", e => {
+        if (e.target.closest(".vp-in, .vp-unite")) return;
+        x0 = e.clientX;
+        v0 = vic[cle] ?? (estAge ? 40 : 70);
+        glisse = false;
+        b.setPointerCapture(e.pointerId);
       });
-      const fin = () => { if (x0 == null) return; x0 = null; b.classList.remove("glisse"); if (!glisse) { b.classList.add("tape"); inp.value = vic[cle] ?? ""; inp.focus(); inp.select(); } };
-      b.addEventListener("pointerup", fin); b.addEventListener("pointercancel", () => { x0 = null; b.classList.remove("glisse"); });
-      inp.addEventListener("input", () => { if (inp.value !== "") { vic[cle] = null; poserVic(cle, +inp.value.replace(",", ".")); } });
-      inp.addEventListener("keydown", e => { if (e.key === "Enter") inp.blur(); });
-      inp.addEventListener("blur", () => { b.classList.remove("tape"); if (cle === "age") { clearTimeout(poserVic.t); bonPublic(); } });
+      b.addEventListener("pointermove", e => {
+        if (x0 == null) return;
+        const dx = e.clientX - x0;
+        if (!glisse && Math.abs(dx) < 8) return;
+        glisse = true;
+        b.classList.add("glisse");
+        const crans = Math.round(dx / c.px);
+        poserVic(cle, estAge ? ageDuCran(cranAge(v0) + crans) : v0 + crans * c.pas(v0), true);
+      });
+      const ouvrirDefaut = () => ouvrir(estAge ? uniteAge(vic.age ?? 3) : c.u);
+      lab.onclick = e => { if (e.detail === 0) ouvrirDefaut(); };
+      b.addEventListener("pointerup", () => {
+        if (x0 == null) return;
+        x0 = null;
+        b.classList.remove("glisse");
+        if (!glisse) ouvrirDefaut();
+        else if (estAge) bonPublic();
+      });
+      b.addEventListener("pointercancel", () => {
+        x0 = null;
+        b.classList.remove("glisse");
+        if (estAge) bonPublic();
+      });
+      inp.addEventListener("input", () => {
+        if (inp.validity.badInput) return;
+        const n = inp.valueAsNumber;
+        poserVic(cle, inp.value === "" ? null : u === "mois" ? Math.round(n) / 12 : n, true);
+      });
+      const fermer = () => {
+        if (inp.hidden) return;
+        inp.hidden = true;
+        b.classList.remove("tape");
+        majBarre();
+        if (estAge) bonPublic();
+      };
+      inp.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); fermer(); lab.focus(); }
+      });
+      inp.addEventListener("blur", e => { if (!choix || e.relatedTarget !== choix) fermer(); });
+      if (choix) choix.onblur = e => { if (e.relatedTarget !== inp) fermer(); };
       barre.appendChild(b);
     });
     const bc = h("button", { type: "button", class: "vp-cst", "aria-label": "Constantes pour cet âge", "aria-expanded": "false", hidden: "" }, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>`);
-    bc.onclick = () => { cstOuvert = !cstOuvert; try { sessionStorage.setItem("pisu44-cst", cstOuvert ? "1" : ""); } catch (e) {} majCst(); };
+    bc.onclick = () => { cstOuvert = !cstOuvert; try { sessionStorage.setItem("pisu44new-cst", cstOuvert ? "1" : ""); } catch (e) {} majCst(); };
     barre.appendChild(bc);
     const raz = h("button", { type: "button", class: "vp-raz", "aria-label": "Nouvelle victime" }, "↺");
     raz.onclick = () => { if (!raz.classList.contains("sur")) { raz.classList.add("sur"); raz.textContent = "Effacer ?"; setTimeout(() => { raz.classList.remove("sur"); raz.textContent = "↺"; }, 3000); return; } raz.classList.remove("sur"); raz.textContent = "↺"; nouvelleIntervention(); majApresVic(); };
     barre.appendChild(raz);
+    const alerte = h("div", { class: "vp-alerte", hidden: "" });
+    const texte = h("span", { class: "vp-alerte-texte", role: "status" });
+    const confirmer = h("button", { type: "button", class: "b" }, "Confirmer le poids");
+    confirmer.onclick = () => {
+      if (!poidsAConfirmer()) return;
+      poidsConfirme = true;
+      majApresVic();
+      $(".vp[data-k=poids] .vp-v", barre).focus();
+    };
+    alerte.append(texte, confirmer);
+    barre.prepend(alerte);
   }
   // ------------------------------------------------------------- raccourci « constantes » pour l'âge saisi : tableaux du carnet, ligne de la victime en avant
   // annexe « Constantes vitales pédiatriques » (< 15 ans) et annexe « Bilan secondaire ABCDE » (adulte : pas de PAS dans le carnet)
   const CST_E = [["Nouveau-né < 7 jours", "30-60", "100-160", () => "50 à 60"], ["Nourrisson 7 j à 1 an", "25-40", "90-120", () => "70 à 80"],
     ["Enfant 1 à 7 ans", "20-30", "90-120", a => `70 + 2 × ${a} = ${70 + 2 * a}`], ["Enfant 7 à 10 ans", "18-25", "75-100", a => `70 + 2 × ${a} = ${70 + 2 * a}`], ["Enfant > 10 ans", "15-20", "75-100", () => "90 à 110"]];
   const ligneCst = a => a < 1 ? [0, 1] : a === 1 ? [1, 2] : a < 7 ? [2] : a === 7 ? [2, 3] : a <= 10 ? [3] : a < 15 ? [4] : [];
-  let cstOuvert = (() => { try { return sessionStorage.getItem("pisu44-cst") === "1"; } catch (e) { return false; } })();
+  let cstOuvert = (() => { try { return sessionStorage.getItem("pisu44new-cst") === "1"; } catch (e) { return false; } })();
   const cst = h("aside", { class: "cst", hidden: "", "aria-label": "Constantes pour cet âge" });
   document.body.appendChild(cst);
   // bornes d'âge écrites dans le titre des protocoles enfant (« ≥ 3 ans et < 15 ans »)
@@ -1256,23 +1557,37 @@
     cst.hidden = !(voir && cstOuvert);
     if (cst.hidden) return;
     let t;
-    if (a >= 15) t = `<table><thead><tr><th>${nb(a)} ans</th><th>FR</th><th>FC</th></tr></thead><tbody><tr class="moi"><th>Adulte</th><td>12 à 20</td><td>60 à 100</td></tr></tbody></table><p>Douleur : échelle numérique de 0 à 10. Source : carnet, annexe « Bilan secondaire ABCDE ».</p>`;
+    if (a >= 15) t = `<table><thead><tr><th>${ageTexte(a)}</th><th>FR</th><th>FC</th></tr></thead><tbody><tr class="moi"><th>Adulte</th><td>12 à 20</td><td>60 à 100</td></tr></tbody></table><p>Douleur : échelle numérique de 0 à 10. Source : carnet, annexe « Bilan secondaire ABCDE ».</p>`;
     else {
       const l = ligneCst(a), h_ = horsAge(a);
-      t = `<table><thead><tr><th>${nb(a)} an${a > 1 ? "s" : ""}</th><th>FR</th><th>FC</th><th>PAS</th></tr></thead><tbody>${CST_E.map((r, i) => `<tr${l.includes(i) ? ' class="moi"' : ""}><th>${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td><td>${l.includes(i) ? r[3](a) : r[3](a).replace(/ = \d+$/, "").replace(/× \d+/, "× âge")}</td></tr>`).join("")}</tbody></table>`
+      t = `<table><thead><tr><th>${ageTexte(a)}</th><th>FR</th><th>FC</th><th>PAS</th></tr></thead><tbody>${CST_E.map((r, i) => `<tr${l.includes(i) ? ' class="moi"' : ""}><th>${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td><td>${l.includes(i) ? r[3](Math.floor(a)) : r[3](Math.floor(a)).replace(/ = \d+$/, "").replace(/× \d+/, "× âge")}</td></tr>`).join("")}</tbody></table>`
         + `<p>${a >= 3 && a <= 7 ? "Douleur : échelle des visages (3 à 7 ans, 8E)." : a > 7 ? "Douleur : échelle numérique de 0 à 10." : ""}${h_.length ? ` Pas encore l'âge : ${h_.join(", ")}.` : ""}</p><p>Source : carnet, annexe « Constantes vitales pédiatriques ».</p>`;
     }
     cst.innerHTML = `<button type="button" class="cst-x" aria-label="Fermer">×</button>${t}`;
-    $(".cst-x", cst).onclick = () => { cstOuvert = false; try { sessionStorage.setItem("pisu44-cst", ""); } catch (e) {} majCst(); };
+    $(".cst-x", cst).onclick = () => { cstOuvert = false; try { sessionStorage.setItem("pisu44new-cst", ""); } catch (e) {} majCst(); };
   }
   construireBarre();
   function majBarre() {
     majCst();
     barre.querySelectorAll(".vp").forEach(b => {
       const cle = b.dataset.k, c = CHAMPS[cle], v = vic[cle];
-      $(".vp-v", b).innerHTML = v != null ? `<small>${c.lab}</small><b>${nb(v)}</b> ${c.u}` : `<small>${c.lab}</small><b>?</b>`;
+      const u = cle === "age" ? uniteAge(v ?? 3) : c.u;
+      const valeur = cle === "age" && v != null ? valeurAge(v, u) : v;
+      $(".vp-v", b).innerHTML = `<small>${c.lab}</small><span><b>${valeur != null ? nb(valeur) : "?"}</b>${valeur != null ? " " + u : ""}</span>`;
+      const choix = $(".vp-unite", b);
+      if (choix) {
+        const inp = $(".vp-in", b);
+        const saisieMois = inp.hidden ? u === "mois" : +inp.max > c.max;
+        choix.textContent = saisieMois ? "ans" : "mois";
+        choix.setAttribute("aria-label", `Saisir l’âge en ${choix.textContent}`);
+      }
       b.classList.toggle("vide", v == null);
     });
+    const alerte = $(".vp-alerte", barre);
+    alerte.hidden = !poidsAConfirmer();
+    $(".vp-alerte-texte", alerte).textContent = alerte.hidden ? "" : `${nb(vic.poids)} kg à ${ageTexte(vic.age)} : vérifier le poids ou l’âge`;
+    const hauteur = barre.hidden ? 0 : barre.offsetHeight;
+    document.body.style.setProperty("--hauteur-vic", `${hauteur}px`);
   }
   // ------------------------------------------------------------- bandeau « intervention en cours » : reprendre après une interruption
   const bInt = h("div", { class: "b-int", hidden: "" });
@@ -1283,7 +1598,7 @@
     const ou = INT.ou && INT.ou.hash, code = ou && protoDe(ou);
     const ici = code && protoDe(decodeURIComponent(location.hash || "")) === code;
     bInt.hidden = false;
-    bInt.innerHTML = `<span class="bi-pt" aria-hidden="true"></span><span class="bi-tx"><b>Intervention</b> ${min} min${vic.poids != null ? ` · ${nb(vic.poids)} kg` : ""}${vic.age != null ? ` · ${nb(vic.age)} ans` : ""}${INT.evts.length ? ` · ${INT.evts.length} acte${INT.evts.length > 1 ? "s" : ""}` : ""}</span>`
+    bInt.innerHTML = `<span class="bi-pt" aria-hidden="true"></span><span class="bi-tx"><b>Intervention</b> ${min} min${vic.poids != null ? ` · ${nb(vic.poids)} kg` : ""}${vic.age != null ? ` · ${ageTexte(vic.age)}` : ""}${INT.evts.length ? ` · ${INT.evts.length} acte${INT.evts.length > 1 ? "s" : ""}` : ""}</span>`
       + (code && !ici ? `<a class="b bi-go" href="${esc(ou)}">Reprendre ${esc(code)}</a>` : "") + `<a class="b bi-j" href="#/journal">Journal</a>`;
     const go = $(".bi-go", bInt); if (go) go.onclick = () => { repriseY = INT.ou.y || 0; };
     veille(true);
@@ -1305,7 +1620,7 @@
     document.title = "Journal · PISU 44";
     const l = INT.evts.slice().reverse();
     app.appendChild(h("div", { class: "contenu" }, `<h1 class="h-rub">Journal de l'intervention</h1>`
-      + (INT.debut ? `<p class="petit">Début : ${heure(INT.debut)}${vic.poids != null ? ` · ${nb(vic.poids)} kg` : ""}${vic.age != null ? ` · ${nb(vic.age)} ans` : ""}. Gardé sur ce téléphone seulement, effacé après 6 h ou par « Nouvelle victime ».</p>` : `<p class="petit">Aucune intervention en cours.</p>`)
+      + (INT.debut ? `<p class="petit">Début : ${heure(INT.debut)}${vic.poids != null ? ` · ${nb(vic.poids)} kg` : ""}${vic.age != null ? ` · ${ageTexte(vic.age)}` : ""}. Gardé sur ce téléphone seulement, effacé après 6 h ou par « Nouvelle victime ».</p>` : `<p class="petit">Aucune intervention en cours.</p>`)
       + (l.length ? `<ol class="journal">${l.map(e => `<li><b>${heure(e.t)}</b> ${e.code === "trauma" ? `<a href="#/trauma">trauma</a>` : e.code === "score" ? `<a href="#/score/${esc(e.id)}">score</a>` : `<a href="#/p/${esc(e.code)}/logi/${esc(e.id)}"><span class="code ${classeCode(e.code)}">${esc(e.code)}</span></a>`} ${esc(e.txt)}</li>`).join("")}</ol>` : "")
       + (enCours() ? `<button type="button" class="ligne j-raz"><span>Nouvelle victime : tout effacer</span></button>` : "")));
     const rz = $(".j-raz", app); if (rz) rz.onclick = () => { if (!rz.classList.contains("sur")) { rz.classList.add("sur"); $("span", rz).textContent = "Toucher encore pour tout effacer"; return; } nouvelleIntervention(); route(); };
@@ -1324,7 +1639,7 @@
     if (/^#\/(med\/|medicaments)/.test(r)) return "plus";
     if (r === "#/sso") return "sso";
     if (/^#\/(t\/|techniques)/.test(r)) return "techniques";
-    if (/^#\/(plus|reste|c\/|confirmer|memo|journal|score|trauma|versions)/.test(r)) return "plus";
+    if (/^#\/(plus|reste|admin|c\/|confirmer|memo|journal|score|trauma|versions)/.test(r)) return "plus";
     const m = r.match(/^#\/p\/([^/]+)/);
     if (m && /SSO$/.test(m[1])) return "sso";
     if (m && estGen(m[1])) return "plus";
@@ -1353,13 +1668,15 @@
     else if (r === "#/medicaments") pageMedicaments();
     else if (r === "#/sso") pageSSO();
     else if (r === "#/techniques") pageTechniques();
+    else if (r === "#/admin" && window.__PISU_ADMIN) window.__PISU_ADMIN.pageAdmin(app);
     else if (/^#\/(plus|reste)$/.test(r)) pagePlus();
     else pageProtocoles((r.match(/^#\/(adultes|enfants)$/) || [])[1]);
     if (repriseY != null) { const y = repriseY; repriseY = null; requestAnimationFrame(() => window.scrollTo(0, y)); }
     majBandeauInt();
     const pc = protoDe(r), avecVic = (pc && !estGen(pc)) || /^#\/med\//.test(r);
     barre.hidden = !avecVic; document.body.classList.toggle("avec-vic", avecVic); majBarre();
-    document.body.classList.toggle("peds", /^[1-9]E$/.test(pc || "") || r === "#/enfants");
+    document.body.classList.toggle("peds", /^[1-9]E$/i.test(pc || "") || P[pc]?.groupe === "Enfant < 15 ans" || r === "#/enfants");
+    window.__PISU_ADMIN?.apresRoute(r, app);
     bonPublic();
   }
   // ------------------------------------------------------------- la VLI : au démarrage, à l'ouverture d'un protocole, et de temps en temps
@@ -1398,9 +1715,25 @@
   const paireDe = (a, b) => b && paire(a) === b;
 
   // ------------------------------------------------------------- hors ligne (PWA) : tout le site en cache, mis à jour en ligne
-  const hl = h("div", { class: "hl", role: "status" });
-  document.body.appendChild(hl);
-  const dire = (txt, bouton) => { hl.innerHTML = txt; hl.hidden = !txt; if (bouton) hl.appendChild(bouton); };
+  const jauge = h("div", { class: "hl-jauge", "aria-hidden": "true", hidden: "" }, '<span class="hl-jauge-barre"></span>');
+  document.querySelector(".barre").appendChild(jauge);
+  const hlMaj = h("div", { class: "hl-maj", role: "status", hidden: "" });
+  document.querySelector(".barre").after(hlMaj);
+  let etatHorsLigne = "";
+  const majEtatPlus = () => { const el = $(".hl-etat-plus"); if (el && etatHorsLigne) el.textContent = etatHorsLigne; };
+  const dire = (txt, bouton) => {
+    etatHorsLigne = txt || "";
+    majEtatPlus();
+    if (bouton) {
+      jauge.hidden = true;
+      hlMaj.textContent = txt;
+      hlMaj.appendChild(bouton);
+      hlMaj.hidden = false;
+    } else {
+      hlMaj.hidden = true;
+      hlMaj.textContent = "";
+    }
+  };
   let installer = null;
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; if (rubrique(decodeURIComponent(location.hash || "#/")) === "protocoles" && !/^#\/p\//.test(location.hash)) route(); });
   // le manifeste d'installation seulement sur le web (en fichier local, Chrome le refuse et le signale en erreur)
@@ -1453,24 +1786,31 @@
         f("Échec : la version enregistrée reste utilisée."); return;
       }
       if (majPrete) return;   // la proposition de recharger reste affichée
-      if (d.type === "progres") { telecharge = true; dire(`Téléchargement pour le hors ligne : ${d.fait} / ${d.total}`); }
-      else if (d.type === "etat" && d.nouveau) {
+      if (d.type === "progres") {
+        telecharge = true;
+        etatHorsLigne = `Téléchargement pour le hors ligne : ${d.fait} / ${d.total}`;
+        majEtatPlus();
+        jauge.hidden = false;
+        $(".hl-jauge-barre", jauge).style.width = `${Math.min(100, Math.round((d.fait / Math.max(1, d.total)) * 100))}%`;
+      } else if (d.type === "etat" && d.nouveau) {
         majPrete = true;
+        jauge.hidden = true;
         const b = h("button", { class: "b", type: "button" }, "Recharger");
         b.onclick = () => location.reload();
         dire("Nouvelle version du carnet téléchargée. ", b);
-      } else if (d.type === "etat" && telecharge) {
+      } else if (d.type === "etat") {
         telecharge = false;
-        dire("Carnet disponible hors ligne.");
-        setTimeout(() => { if (!majPrete) dire(""); }, 2500);
-      } else if (d.type === "erreur" && telecharge) { telecharge = false; dire(""); }
+        jauge.hidden = true;
+        etatHorsLigne = "Carnet disponible hors ligne.";
+        majEtatPlus();
+      } else if (d.type === "erreur") { telecharge = false; jauge.hidden = true; }
     });
   } else dire("");
 
   // ------------------------------------------------------------- premier lancement : avertissement à accepter, puis la préface du PISU
-  const ACCORD = "pisu44-accord-1";
+  const ACCORD = "pisu44-accord-1", ACCORD_ALT = "pisu44new-accord-1";
   function premierLancement() {
-    try { if (localStorage.getItem(ACCORD)) return; } catch (e) { return; }
+    try { if (localStorage.getItem(ACCORD) || localStorage.getItem(ACCORD_ALT)) return; } catch (e) { return; }
     const pre = P["00-preface"];
     const d = h("div", { class: "accord", role: "dialog", "aria-modal": "true", "aria-label": "Avant d'utiliser PISU 44" },
       `<div class="ac-c"><img src="images/logo_sdis44.png" alt="" class="ac-logo"><h1>Avant d'utiliser PISU 44</h1>
@@ -1484,13 +1824,44 @@
       <button type="button" class="b ac-ok">J'ai lu, j'accepte</button>
       ${pre ? `<details class="ac-pre"><summary>Préface du PISU</summary><div class="fiche">${pre.fiche}</div></details>` : ""}</div>`);
     $(".ac-ok", d).onclick = () => {
-      try { localStorage.setItem(ACCORD, new Date().toISOString()); } catch (e) {}
+      try { const d0 = new Date().toISOString(); localStorage.setItem(ACCORD, d0); localStorage.setItem(ACCORD_ALT, d0); } catch (e) {}
       if (pre) { d.querySelector(".ac-l").remove(); $(".ac-ok", d).remove(); $("h1", d).textContent = "Préface du PISU"; const det = $(".ac-pre", d); det.open = true; $("summary", det).remove();
         const k = h("button", { type: "button", class: "b ac-ok" }, "Commencer"); k.onclick = () => d.remove(); d.querySelector(".ac-c").append(k); d.scrollTop = 0; }
       else d.remove();
     };
     document.body.appendChild(d);
   }
+  function appliquerSurcouches(entrees, rafraichirUI = true) {
+    Object.keys(P).forEach(k => delete P[k]);
+    Object.assign(P, cloner(ORIG_P));
+    Object.keys(M).forEach(k => delete M[k]);
+    Object.assign(M, cloner(ORIG_M));
+    T.fiches.splice(0, T.fiches.length, ...cloner(ORIG_TECH));
+    Object.keys(TECH).forEach(k => delete TECH[k]);
+    T.fiches.forEach(f => { TECH[f.id] = f; });
+    MODIFIES.clear();
+    Object.keys(BLOCS).forEach(k => delete BLOCS[k]);
+    Object.keys(TABLES_M).forEach(k => delete TABLES_M[k]);
+    INDEX = null;
+    (entrees || []).forEach(ov => {
+      if (!ov || !ov.code || !ov.data) return;
+      if (ov.type === "p") P[ov.code] = ov.data;
+      else if (ov.type === "med") M[ov.code] = ov.data;
+      else if (ov.type === "t") {
+        TECH[ov.code] = ov.data;
+        const ti = T.fiches.findIndex(x => x.id === ov.code);
+        if (ti >= 0) T.fiches[ti] = ov.data; else T.fiches.push(ov.data);
+      }
+      MODIFIES.set(ov.id, { cree: !!ov.cree, modifieLe: ov.modifieLe, resume: ov.resume });
+    });
+    if (rafraichirUI) route();
+  }
+  window.__PISU_APP = {
+    P, M, T, TECH, ORIG_P, ORIG_M, ORIG_TECH, MODIFIES,
+    appliquerSurcouches,
+    rafraichir: () => { INDEX = null; Object.keys(BLOCS).forEach(k => delete BLOCS[k]); Object.keys(TABLES_M).forEach(k => delete TABLES_M[k]); route(); },
+    toast, h, esc, picto, classeCode, estGen
+  };
   route();
   premierLancement();
   passe();

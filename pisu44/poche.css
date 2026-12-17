@@ -506,3 +506,54 @@ body.peds::before{content:"";position:fixed;right:-40px;bottom:120px;width:min(7
 .ds-hors{display:block;padding:6px 8px;border-left:4px solid #c62828;background:rgba(198,40,40,.08);font-weight:700}
 .ds-note{display:block;color:#b26a00}
 .perf-v1{opacity:.4}
+
+.vicbar{flex-wrap:wrap}
+.vicbar[hidden],.vp-in[hidden],.vp-alerte[hidden],.vp-cst[hidden]{display:none}
+body.avec-vic{padding-bottom:calc(60px + var(--hauteur-vic,62px) + env(safe-area-inset-bottom))}
+body.avec-vic .hl{bottom:calc(64px + var(--hauteur-vic,62px) + env(safe-area-inset-bottom))}
+.vp{min-width:0}
+.vp[data-k=age]{flex:1.55 1 0}
+.vp-v{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;align-self:stretch;min-width:0;flex:1;border:0;background:transparent;color:inherit;white-space:nowrap;cursor:inherit}
+.vp-unite{align-self:stretch;flex:none;min-width:44px;border:0;border-left:1px solid var(--line);border-radius:0 12px 12px 0;background:var(--panel);color:var(--ink);font:inherit;font-size:12px;font-weight:800}
+.vp[data-k=age] .vp-in{right:44px;width:calc(100% - 44px);border-radius:12px 0 0 12px}
+.vp-alerte{flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;border:2px solid currentColor;border-radius:12px;background:#fff2eb;color:#851515;font-weight:800;font-size:14px}
+.vp-alerte button{flex:none;min-height:44px;font-size:13px}
+.cst{bottom:calc(56px + var(--hauteur-vic,62px) + max(4px, calc(env(safe-area-inset-bottom) - 16px)))}
+.rappel-fiche summary{min-height:44px;align-content:center;font-weight:800;cursor:pointer}
+.posologie{display:grid;gap:4px;padding:8px;margin-bottom:8px;border:1px solid currentColor;border-radius:10px;background:var(--panel);color:var(--ink);font-size:14px}
+.posologie[hidden]{display:none}
+.posologie b{font-size:1.14em}
+.fiche tr.ligne-dose td{background:var(--soft);border-block:2px solid currentColor;font-weight:900}
+.vp-edition-u{display:none;pointer-events:none}
+.vp.tape .vp-edition-u{display:block;position:absolute;right:5px;bottom:2px;color:var(--ink);font-size:11px}
+.vp[data-k=age].tape .vp-edition-u{right:49px}
+.source-sdis figure{max-width:51rem;margin:0 auto 12px}
+.source-sdis img{display:block;width:100%;height:auto;background:white}
+.source-sdis figcaption{text-align:center;color:var(--muted)}
+.vp-unite{z-index:1}
+
+/* Barre du haut dégagée à 390 px, jauge discrète hors ligne et statut non flottant (zéro bulle superposée) */
+@media (max-width: 520px) {
+  .barre { gap: 6px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .champ { padding: 0 10px; gap: 5px; }
+  .marque img { height: 32px; }
+}
+.hl, .toast { display: none !important; }
+.hl-jauge {
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 3px;
+  background: transparent; pointer-events: none; overflow: hidden;
+}
+.hl-jauge-barre {
+  display: block; height: 100%; width: 0%;
+  background: var(--red); transition: width .2s linear;
+}
+.hl-maj, .statut-discret {
+  max-width: 760px; margin: 6px auto 0; padding: 8px 12px;
+  border-radius: 10px; background: var(--inf-bg); color: var(--ink);
+  border: 1.5px solid var(--inf-line); font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+@media (min-width: 1100px) {
+  .logi.stricte { display: block; max-width: 860px; margin: 0 auto; }
+  .logi.stricte .lg-info:not([hidden]) { display: block !important; }
+}

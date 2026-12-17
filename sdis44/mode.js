@@ -5,32 +5,35 @@
   const racine = new URL(`../${destination}/`, location.href);
   const cle = "pisu-edition-reprise";
   const message = document.querySelector(".mode-message");
-  const afficher = txt => { message.textContent = txt; message.hidden = !txt; };
+  const afficher = txt => { if (message) { message.textContent = txt; message.hidden = !txt; } };
   const page = hash => hash.split("/").slice(1, 3).join("/");
-  const familiere = hash => /^(#\/(adultes|enfants|sso|medicaments|techniques|p|med|t)?\/?|)$/.test(hash);
-  const raccourcis = { "#/adultes":"#/p", "#/enfants":"#/p", "#/sso":"#/p", "#/medicaments":"#/med", "#/techniques":"#/t" };
+  const familiere = hash => /^(#\/(adultes|enfants|sso|medicaments|techniques|plus|reste)?\/?|)$/.test(hash);
+
   function correspondance(hash) {
     if (destination !== "sdis44") {
-      const rubriques = { "#/p": "#/", "#/med": "#/medicaments", "#/t": "#/techniques" };
-      return { hash: rubriques[hash] || hash || "#/" };
+      return { hash: hash || "#/" };
     }
     const catalogue = window.PISU_ORIGINAL;
     const fiches = window.PISU_TECH?.fiches;
     const id = page(hash);
-    if (catalogue?.[id]) {
+    if (id === "p/00-preface" || id === "p/BIBLIO") {
+      return { hash: "#/plus", avis: "Cette page est propre à l’édition enrichie. Vous êtes dans l’édition stricte 2024." };
+    }
+    if (catalogue?.[id] || /^p\/(GEN-|ANNEXE-)/.test(id)) {
       const [, , , partie] = hash.split("/");
-      if (!partie || catalogue[id][partie]?.length) {
+      if (!partie || ["fiche", "logi", "protocole"].includes(partie)) {
         const avis = document.querySelector(".cst:not([hidden])") ? "Le panneau des constantes est propre à l’édition enrichie." : "";
         return { hash, avis };
       }
       return { hash: `#/${id}`, avis: "Cette section est propre à l’édition enrichie." };
     }
+    if (id.startsWith("med/M")) return { hash: `#/${id}` };
     if (id.startsWith("t/") && fiches?.some(f => `t/${f.id}` === id && f.document)) return { hash };
-    if (familiere(hash)) return { hash: raccourcis[hash] || hash || "#/" };
+    if (familiere(hash)) return { hash: hash || "#/" };
     const precedent = history.state?.retourProtocole?.code;
     return {
       hash: precedent && catalogue?.["p/" + precedent] ? `#/p/${precedent}` : "#/",
-      avis: "Cette page est propre à l’édition enrichie. Vous êtes dans le carnet original."
+      avis: "Cette page est propre à l’édition enrichie. Vous êtes dans l’édition stricte 2024."
     };
   }
   function cible() { return correspondance(location.hash); }

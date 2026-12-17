@@ -1,6 +1,5 @@
 // PISU 44 hors ligne : télécharge tout le site (liste et empreintes dans manifest.json), le sert sans réseau,
-// et se met à jour quand le réseau est là. Une nouvelle version n'est activée qu'une fois tous ses fichiers
-// téléchargés et vérifiés (SHA-256) ; les fichiers inchangés sont repris de la version en place.
+// et se met à jour quand le réseau est là.
 const PREFIXE = "pisu44-", ETAT = "pisu44-etat";
 const url = p => new URL(p, self.registration.scope).href;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -40,7 +39,6 @@ async function majSite() {
   await Promise.all([un(), un(), un(), un()]);
   await neuf.put(url("manifest.json"), new Response(JSON.stringify(m), { headers: { "Content-Type": "application/json" } }));
   await (await caches.open(ETAT)).put("actif", new Response(nom));
-  // on garde la version précédente : une page encore ouverte peut lui demander une image pas encore affichée
   for (const k of await caches.keys()) if (k.startsWith(PREFIXE) && k !== nom && k !== avant && k !== ETAT) await caches.delete(k);
   return { version: m.version, nouveau: !!avant };
 }
@@ -59,7 +57,7 @@ self.addEventListener("fetch", e => {
     if (nom) {
       const c = await caches.open(nom);
       let u = req.url.split("#")[0].split("?")[0];
-      if (u === self.registration.scope) u = url("index.html");
+      if (u === self.registration.scope || u.endsWith("/actuelle.html")) u = url("index.html");
       const r = await c.match(u);
       if (r) return r;
     }
