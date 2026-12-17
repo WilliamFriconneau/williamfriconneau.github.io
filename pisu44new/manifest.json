@@ -1,5 +1,5 @@
 {
- "version": "7dbad7d1b5b14154",
+ "version": "19aacea5745fbf2f",
  "files": [
   {
    "path": "app.webmanifest",
@@ -818,8 +818,8 @@
   },
   {
    "path": "poche.css",
-   "sha256": "e1d8c992d7a1dfd7f46ade70fd26f03bc9046d03877e23cb32de85baa47d6bbc",
-   "size": 44556
+   "sha256": "872a473544bda74c79d390d21940c60f768dde88ae98d4198e0c21bef8a3e260",
+   "size": 44649
   },
   {
    "path": "poche.js",

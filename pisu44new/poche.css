@@ -510,6 +510,7 @@ body.peds::before{content:"";position:fixed;right:-40px;bottom:120px;width:min(7
 .vicbar{flex-wrap:wrap}
 .vicbar[hidden],.vp-in[hidden],.vp-alerte[hidden],.vp-cst[hidden]{display:none}
 body.avec-vic{padding-bottom:calc(60px + var(--hauteur-vic,62px) + env(safe-area-inset-bottom))}
+body.avec-vic .hl{bottom:calc(64px + var(--hauteur-vic,62px) + env(safe-area-inset-bottom))}
 .vp{min-width:0}
 .vp[data-k=age]{flex:1.55 1 0}
 .vp-v{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;align-self:stretch;min-width:0;flex:1;border:0;background:transparent;color:inherit;white-space:nowrap;cursor:inherit}
