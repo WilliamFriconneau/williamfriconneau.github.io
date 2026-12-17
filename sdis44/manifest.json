@@ -1,5 +1,5 @@
 {
- "version": "48b9edf5c817cecd",
+ "version": "06cc2cfa5fe5456a",
  "files": [
   {
    "path": "app.js",
@@ -608,8 +608,8 @@
   },
   {
    "path": "index.html",
-   "sha256": "a7e0897ea1ad6e922776659663485c296256bc942f3d5ec26db37f3541af0468",
-   "size": 966
+   "sha256": "ee9bedc209bc33e86659daebbabf1339b99d133cff4ee9378955b1a4a59501df",
+   "size": 1131
   },
   {
    "path": "mode.js",
@@ -618,8 +618,8 @@
   },
   {
    "path": "retour.css",
-   "sha256": "d5b735c22109bc3b391d6c75f443688bb5c41ce9d247986af7afe961dbbd950f",
-   "size": 703
+   "sha256": "520a632508e1ad99b0a8531f5e22b9a3075ad9ba15680f6ccf343b5aa70e1876",
+   "size": 1167
   },
   {
    "path": "retour.js",
@@ -628,8 +628,8 @@
   },
   {
    "path": "style.css",
-   "sha256": "f21ba3328d6cfec0b082b998decee4347554c7deefb767696485911446ca394f",
-   "size": 1949
+   "sha256": "d34844a9c2a40c082a64395a49096523b787eddc3e1fa35d2673c8615658b566",
+   "size": 2097
   },
   {
    "path": "sw.js",

@@ -2,5 +2,8 @@
 .retour-protocole{position:sticky;top:56px;z-index:31;display:block;margin:4px auto;padding:0 12px;min-height:44px;border:2px solid currentColor;border-radius:10px;background:var(--panel,#fff);color:var(--ink,#17212d);font-weight:750;cursor:pointer}
 .choix-edition{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-size:13px}
 
-.mode-bascule{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-size:12px;font-weight:800;white-space:nowrap;color:inherit}
+.mode-icone{position:relative;width:17px;height:20px;border:2px solid currentColor;border-radius:2px 4px 4px 2px}
+.mode-icone::before{content:"";position:absolute;inset:2px auto 2px 2px;border-left:1px solid currentColor}
+.mode-icone-originale::after{content:"";position:absolute;top:5px;left:5px;width:6px;border-top:1px solid currentColor;box-shadow:0 4px currentColor}
+.mode-icone-enrichie::after{content:"+";position:absolute;right:-5px;bottom:-3px;width:14px;height:14px;display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;background:var(--panel,#fff);font:800 13px/1 system-ui}
 .mode-message{margin:8px auto;padding:8px;max-width:65rem;color:var(--ink,#17212d);background:var(--panel,#fff);border:1px solid currentColor}

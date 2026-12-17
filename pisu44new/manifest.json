@@ -1,5 +1,5 @@
 {
- "version": "3829bd55c8494928",
+ "version": "7dbad7d1b5b14154",
  "files": [
   {
    "path": "app.webmanifest",
@@ -808,8 +808,8 @@
   },
   {
    "path": "index.html",
-   "sha256": "2526912e7fdfe6aed91fec01db3d8ae4c133d6e1613538a15faa162c45ad08d7",
-   "size": 2010
+   "sha256": "453fbf8c5fd4052f7013d20d953da7402c8552369f5113fbd1aeed7767299d75",
+   "size": 2173
   },
   {
    "path": "mode.js",
@@ -993,8 +993,8 @@
   },
   {
    "path": "retour.css",
-   "sha256": "d5b735c22109bc3b391d6c75f443688bb5c41ce9d247986af7afe961dbbd950f",
-   "size": 703
+   "sha256": "f328d835c837dc0cb8aa44e5e7b8eb4d9cad1faba6538e5f153c77d30742a417",
+   "size": 1161
   },
   {
    "path": "retour.js",
@@ -1003,8 +1003,8 @@
   },
   {
    "path": "style.css",
-   "sha256": "b86f7825935aadc11d88279391f8e9fc30e3ee8342d649b4c6f858c39ceed71b",
-   "size": 62922
+   "sha256": "d47ba959fe214e5ae9de95b150210e26e8f597d34ff75af5550bd50b60998956",
+   "size": 62937
   },
   {
    "path": "sw.js",
